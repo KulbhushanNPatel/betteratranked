@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>BetterAtRanked scene renderer</title>
+<!-- Path traces real Minecraft places with the vanilla block models. Start it with tools\render-scenes.ps1.
+     In the console: await render('fortress') draws one scene, await save('fortress') writes images\scenes\fortress.webp,
+     await scout('fortress', [x, y, z]) shows possible camera spots looking at a world position. -->
+<style>body{margin:0;background:#111;color:#ddd;font:14px sans-serif}canvas{display:block;width:100%}</style>
+<canvas id="view"></canvas>
+<script src="builds.js"></script>
+<script>
+const view = document.getElementById('view');
+
+// ---------- scenes: eye and look are world positions ----------
+const hex = (h) => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
+const DAY = { sun: [0.55, 0.5, 0.42], sunC: [4.6, 3.9, 2.9], top: hex('#3f7fdc'), low: hex('#b4d2f4'), sky: 1, fog: 0.0011, fogC: hex('#a9c8ec'), rays: 0.05, amb: [0.1, 0.12, 0.16], exposure: 0.8, grass: '#91bd59', leaf: '#77ab2f' };
+const GOLD = { ...DAY, sun: [0.75, 0.27, 0.4], sunC: [6.2, 3.9, 2], top: hex('#4274c4'), low: hex('#f3c9a0'), fogC: hex('#dcb796'), fog: 0.0014, rays: 0.09, exposure: 0.78 };
+const NETHER = { sun: null, sunC: [0, 0, 0], top: hex('#4a2620'), low: hex('#4a2620'), sky: 1, fog: 0.0075, fogC: hex('#5a2c24'), rays: 0, amb: [2.6, 2.25, 2.15], exposure: 1.35, sat: 0.97, grass: '#bfb755', leaf: '#aea42a' };
+const CAVE = { ...NETHER, sat: 1.05, top: [0, 0, 0], low: [0, 0, 0], sky: 0, fog: 0.004, fogC: hex('#10141a'), amb: [0.7, 0.8, 0.95], exposure: 1.25 };
+const VOID = { ...NETHER, sat: 1.05, sun: [0.35, 0.6, -0.5], sunC: [0.85, 0.72, 1.1], top: hex('#120822'), low: hex('#3a2358'), sky: 1, stars: true, fog: 0.0018, fogC: hex('#37215a'), rays: 0.08, amb: [0.75, 0.68, 0.95], exposure: 1.1 };
+// Plain light and a plain background, for bastions shown without terrain.
+const STUDIO = { sun: [0.3, 0.75, -0.6], sunC: [3.4, 3, 2.7], top: hex('#241a20'), low: hex('#6d4038'), sky: 1, clouds: false, fog: 0, fogC: [0, 0, 0], rays: 0, amb: [2.2, 2.1, 2.1], exposure: 1.25, sat: 1.05, grass: '#bfb755', leaf: '#aea42a' };
+const DESERT = { ...DAY, exposure: 0.55, grass: '#bfb755', leaf: '#aea42a' }, BEACH = { ...DAY, exposure: 0.62 };
+// place: which cut to use, when it isn't the scene's own.
+const SCENES = {
+  treasure: { env: NETHER, eye: [-187.5, 79.5, 93.9], look: [-142, 60, 96], fov: 66 },
+  stables: { env: NETHER, eye: [99.4, 58.5, 24.4], look: [155, 57, 40], fov: 66 },
+  housing: { env: NETHER, eye: [80.9, 68.1, -16.6], look: [68, 57, 56], fov: 62 },
+  bridge: { env: NETHER, eye: [-301.3, 63, -222.5], look: [-262, 59, -166], fov: 58 },
+  find_bastion: { env: NETHER, eye: [-212.4, 86.6, 108.8], look: [-142, 66, 92], fov: 62 },
+  fortress: { env: NETHER, eye: [251.7, 65.2, -141.3], look: [207, 57, -99], fov: 66 },
+  village: { env: GOLD, eye: [119.7, 77.4, 178.6], look: [70, 69, 150], fov: 58 },
+  desert_temple: { env: DESERT, eye: [13, 77, 6], look: [42, 70, 42], fov: 56 },
+  shipwreck: { env: BEACH, eye: [-116.3, 71, 187.7], look: [-99, 62.5, 191.5], fov: 62 },
+  ruined_portal: { env: GOLD, place: 'blind', eye: [277, 73, 139], look: [259, 71, 124], fov: 60 },
+  buried_treasure: { env: { ...GOLD, exposure: 0.62 }, eye: [-34.5, 77, 318.5], look: [-38.6, 65, 313.4], fov: 64 },
+  blind: { env: GOLD, place: 'shipwreck', eye: [-101, 75, 225], look: [-111.5, 72.5, 215], fov: 58 },
+  stronghold: { env: CAVE, eye: [-186.6, 76.4, 392.4], look: [-182.4, 73.2, 388], fov: 74 },
+  end: { env: VOID, eye: [70.2, 92.3, -32.2], look: [0, 74, 0], fov: 66 },
+  restart: { env: GOLD, eye: [21, 78, 20.9], look: [-2, 76.5, 1], fov: 50 },
+};
+for (const [name, b] of Object.entries(BUILDS)) SCENES[name] = b.cam({ hex, DAY, GOLD, DESERT, BEACH });
+// ---------- vanilla block models ----------
+let assets, info, layers, layerOf;
+const FACES = ['down', 'up', 'north', 'south', 'west', 'east'];
+const short = (s) => s.replace('minecraft:', '').replace('block/', '');
+function model(name) {
+  let m = assets.models[short(name)], textures = {}, elements = null;
+  while (m) { textures = { ...m.textures, ...textures }; elements = elements || m.elements; m = m.parent ? assets.models[short(m.parent)] : null; }
+  const tex = (t) => { let n = 0; while (t && t[0] === '#' && n++ < 9) t = textures[t.slice(1)]; return t && t[0] !== '#' ? short(t) : null; };
+  return { elements: elements || [], tex };
+}
+const fits = (when, props) => Object.entries(when).every(([k, v]) => String(v).split('|').includes(props[k]));
+function parts(name, props) {
+  const def = assets.states[name]; if (!def) return [];
+  const one = (a) => (Array.isArray(a) ? a[0] : a);
+  if (def.multipart) return def.multipart.filter((p) => !p.when || (p.when.OR ? p.when.OR.some((w) => fits(w, props)) : fits(p.when, props))).map((p) => one(p.apply));
+  const key = Object.keys(def.variants).find((k) => k === '' || k.split(',').every((q) => { const [a, b] = q.split('='); return props[a] === b; }));
+  return key == null ? [] : [one(def.variants[key])];
+}
+function autoUV(face, [x1, y1, z1], [x2, y2, z2]) {
+  return { down: [x1, 16 - z2, x2, 16 - z1], up: [x1, z1, x2, z2], north: [16 - x2, 16 - y2, 16 - x1, 16 - y1], south: [x1, 16 - y2, x2, 16 - y1], west: [z1, 16 - y2, z2, 16 - y1], east: [16 - z2, 16 - y2, 16 - z1, 16 - y1] }[face];
+}
+const layer = (name) => { if (!layerOf.has(name)) { layerOf.set(name, layers.length); layers.push(name); } return layerOf.get(name); };
+const boxOf = (from, to, tex, only) => ({ from, to, faces: Object.fromEntries(FACES.filter((f) => !only || only.includes(f)).map((f) => [f, { texture: typeof tex === 'string' ? tex : tex[f] || tex.side }])) });
+// Blocks the game draws as entities, so they have no block model.
+const CUSTOM = {
+  chest: () => [boxOf([1, 0, 1], [15, 14, 15], { up: '*chest_top', down: '*chest_top', north: '*chest_front', side: '*chest_side' })],
+  end_portal: () => [boxOf([0, 0, 0], [16, 12, 16], '*stars')],
+  crystal: () => [{ ...boxOf([1, 1, 1], [15, 15, 15], '*crystal_glass'), rotation: { origin: [8, 8, 8], axis: 'y', angle: 45 } }, { ...boxOf([4, 4, 4], [12, 12, 12], '*crystal_core'), rotation: { origin: [8, 8, 8], axis: 'y', angle: 22.5 } }],
+};
+const YAW = { north: 0, east: 1, south: 2, west: 3 };
+// [strength, lit directly]. Small lights are sampled one by one. Big ones, such as lava, are found by bounced rays.
+const LIGHT = { lava: [5.5, 0], fire: [9, 1], soul_fire: [6, 1], glowstone: [9, 1], shroomlight: [8, 1], lantern: [16, 1], soul_lantern: [9, 1], torch: [16, 1], wall_torch: [16, 1], redstone_torch: [4, 1], redstone_wall_torch: [4, 1], campfire: [9, 1], nether_portal: [3.4, 0], magma_block: [1.6, 0], crying_obsidian: [1.6, 0], sea_lantern: [6, 1], end_rod: [9, 1], jack_o_lantern: [7, 1], end_portal: [1.8, 0], crystal: [9, 1], spawner: [0, 0] };
+const COLOUR = { lava: '#ff7a24', fire: '#ff9440', soul_fire: '#4fd8e8', glowstone: '#ffc873', shroomlight: '#ffa04a', lantern: '#ffbf6b', soul_lantern: '#5fdcea', crystal: '#ff8df0', redstone_torch: '#ff3a1c', redstone_wall_torch: '#ff3a1c', end_rod: '#fff0e0', sea_lantern: '#cfeee6' };
+const GLOSS = { gold_block: 0.35, gilded_blackstone: 0.08, polished_blackstone_bricks: 0.06, cracked_polished_blackstone_bricks: 0.05, polished_blackstone: 0.08, obsidian: 0.12, crying_obsidian: 0.12, nether_bricks: 0.04, iron_block: 0.3, ice: 0.2, packed_ice: 0.15, smooth_sandstone: 0.03 };
+const FOLIAGE = { birch_leaves: 3, spruce_leaves: 4 };
+
+function compile(states, light = {}) {
+  const pal = [], elems = [];
+  for (const state of states) {
+    const [, full, propText] = /^([^[]+)(?:\[(.*)\])?$/.exec(state), name = full.replace('minecraft:', ''), props = Object.fromEntries((propText || '').split(',').filter(Boolean).map((p) => p.split('=')));
+    const water = name === 'water' || name === 'bubble_column' || props.waterlogged === 'true' || /^(kelp|kelp_plant|seagrass|tall_seagrass)$/.test(name);
+    const start = elems.length; let list = [];
+    if (name === 'lava') list = [{ el: boxOf([0, 0, 0], [16, 16, 16], 'lava_still'), v: {} }];
+    else if (CUSTOM[name] || name === 'trapped_chest') list = (CUSTOM[name] || CUSTOM.chest)().map((el) => ({ el, v: { y: 90 * (YAW[props.facing] || 0) } }));
+    else if (/_bed$/.test(name)) list = [{ el: boxOf([0, 3, 0], [16, 9, 16], name.replace('_bed', '_wool')), v: {} }];
+    else if (name !== 'water' && name !== 'air' && name !== 'bubble_column') for (const v of parts(name, props)) { const m = model(v.model); for (const el of m.elements) list.push({ el, v, tex: m.tex }); }
+    let opaque = list.length > 0;
+    for (const { el, v, tex } of list) {
+      const e = { from: el.from, to: el.to, rx: ((v.x || 0) / 90) & 3, ry: ((v.y || 0) / 90) & 3, rot: el.rotation, faces: [] };
+      let sides = 0;
+      for (const f of FACES) {
+        const face = el.faces[f], t = face && (tex ? tex(face.texture) : face.texture);
+        if (!t) { e.faces.push(null); continue; }
+        const l = layer(t); sides++;
+        const tint = face.tintindex == null ? 0 : FOLIAGE[name] || (/leaves|vine/.test(name) ? 2 : 1);
+        e.faces.push({ l, uv: face.uv || autoUV(f, el.from, el.to), r: ((face.rotation || 0) / 90) & 3, tint });
+      }
+      e.whole = !el.rotation && sides === 6 && el.from.every((a) => a === 0) && el.to.every((a) => a === 16);
+      elems.push(e);
+    }
+    const see = /leaves|glass|ice$|spawner|portal|slime|honey/.test(name), cube = elems.slice(start).findIndex((e) => e.whole);
+    opaque = cube >= 0 && !see;
+    pal.push({ name, kind: elems.length === start ? 0 : opaque ? 1 : 2, start, count: elems.length - start, light: light[name] ?? (LIGHT[name] ? LIGHT[name][0] : 0), small: LIGHT[name] ? LIGHT[name][1] : 0, water: water ? 1 : 0, gloss: GLOSS[name] || 0 });
+  }
+  return { pal, elems };
+}
+
+// ---------- textures ----------
+const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('missing ' + src)); i.src = src; });
+async function pixels(name) {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
+  if (name.startsWith('*chest')) {
+    const im = await load('tex/normal.png'), k = im.width / 64, put = (sx, sy, w, h, x, y) => g.drawImage(im, sx * k, sy * k, w * k, h * k, x, y, w, h);
+    if (name === '*chest_top') put(28, 0, 14, 14, 1, 1);
+    else { g.translate(0, 16); g.scale(1, -1); put(name === '*chest_front' ? 42 : 14, 33, 14, 10, 1, 0); put(name === '*chest_front' ? 42 : 14, 14, 14, 5, 1, 9); g.setTransform(1, 0, 0, 1, 0, 0); if (name === '*chest_front') { g.fillStyle = '#d8d8d8'; g.fillRect(7, 5, 2, 4); g.fillStyle = '#6b6b6b'; g.fillRect(7, 8, 2, 1); } }
+  } else if (name === '*stars') { g.fillStyle = '#050a12'; g.fillRect(0, 0, 16, 16); const r = [3, 7, 1, 12, 9, 5, 14, 2, 10, 6, 13, 0, 8, 11, 4, 15]; r.forEach((x, i) => { g.fillStyle = ['#7fe8d0', '#4a8fe0', '#d8fff4', '#357a8f'][i % 4]; g.fillRect(x, i, 1, 1); g.fillStyle = '#123a4a'; g.fillRect((x + 6) % 16, i, 2, 1); }); }
+  else if (name === '*crystal_glass') { g.strokeStyle = '#e9d5ff'; g.lineWidth = 2; g.strokeRect(1, 1, 14, 14); }
+  else if (name === '*crystal_core') { g.fillStyle = '#e05ad0'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#ffd0fa'; g.fillRect(4, 4, 8, 8); }
+  else { const im = await load(`tex/${name}.png`); g.drawImage(im, 0, 0, im.width, im.width, 0, 0, 16, 16); }
+  const out = g.getImageData(0, 0, 16, 16).data;
+  // The portal glows, which washes out its swirl, so the swirl is made stronger first.
+  if (name === 'nether_portal') { const mean = [0, 1, 2].map((c) => out.reduce((a, v, i) => a + (i % 4 === c ? v : 0), 0) / 256); for (let i = 0; i < out.length; i++) if (i % 4 < 3) out[i] = Math.max(0, Math.min(255, mean[i % 4] * 0.85 + (out[i] - mean[i % 4]) * 1.5)); }
+  return out;
+}
+
+// ---------- GPU ----------
+const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { powerPreference: 'high-performance', preserveDrawingBuffer: true });
+gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
+const VS = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
+const TRACE = `#version 300 es
+precision highp float; precision highp int; precision highp usampler3D; precision highp sampler2DArray; precision highp sampler2D;
+uniform usampler3D grid, skip; uniform sampler2DArray tex; uniform sampler2D data, lights, last0, last1, last2;
+uniform vec3 size, eye, fwd, rgt, up, sun, sunC, top, low, fogC, amb, tint1, tint2; uniform float tanF, aspect, sky, fog, rays, stars, clouds; uniform int frame, nLights, elemBase; uniform vec2 res;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
+uint s0; float rnd(){ s0=s0*747796405u+2891336453u; uint w=((s0>>((s0>>28u)+4u))^s0)*277803737u; return float((w>>22u)^w)/4294967296.; }
+vec4 D(int i){ return texelFetch(data,ivec2(i&2047,i>>11),0); }
+vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
+vec3 tintOf(float t){ return t<.5?vec3(1):t<1.5?tint1:t<2.5?tint2:t<3.5?vec3(.216,.392,.0915):vec3(.120,.318,.120); }
+struct Hit{ float t; vec3 n; vec3 c; float light; float small; float gloss; bool water; bool leaf; };
+vec3 iy(vec3 p,int k){ return k==1?vec3(p.z,p.y,-p.x):k==2?vec3(-p.x,p.y,-p.z):k==3?vec3(-p.z,p.y,p.x):p; }
+vec3 ix(vec3 p,int k){ return k==1?vec3(p.x,-p.z,p.y):k==2?vec3(p.x,-p.y,-p.z):k==3?vec3(p.x,p.z,-p.y):p; }
+vec3 fy(vec3 p,int k){ return iy(p,(4-k)&3); } vec3 fx(vec3 p,int k){ return ix(p,(4-k)&3); }
+vec3 turn(vec3 p,int a,float s,float c){ return a==1?vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c):a==2?vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c):vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z); }
+// One box of a block model. The ray is moved into the model's own space.
+bool element(int e,vec3 o,vec3 d,float t0,inout float best,inout vec3 n,inout vec4 col,bool any){
+  int b=elemBase+e*16; vec4 A=D(b),B=D(b+1),C=D(b+2),F=D(b+3); int r=int(A.w),rx=r&3,ry=r>>2; o-=.5; o=ix(iy(o,ry),rx); vec3 dd=ix(iy(d,ry),rx); o+=.5;
+  int ax=int(B.w); float sn=sin(C.w),cs=cos(C.w);
+  if(ax>0){ o=turn(o-C.xyz,ax,-sn,cs); dd=turn(dd,ax,-sn,cs); if(F.x>.5){ vec3 k=vec3(ax==1?1.:cs,ax==2?1.:cs,ax==3?1.:cs); o*=k; dd*=k; } o+=C.xyz; }
+  vec3 inv=1./(dd+vec3(equal(dd,vec3(0)))*1e-7), p0=(A.xyz-o)*inv, p1=(B.xyz-o)*inv, lo=min(p0,p1), hi=max(p0,p1);
+  float tn=max(lo.x,max(lo.y,lo.z)), tf=min(hi.x,min(hi.y,hi.z)); if(tn>tf+1e-5||tf<t0) return false;
+  for(int side=0;side<2;side++){
+    float t=side==0?tn:tf; if(t<t0||t>=best) continue; vec3 m=side==0?lo:hi; int a=side==0?(m.x>=m.y&&m.x>=m.z?0:m.y>=m.z?1:2):(m.x<=m.y&&m.x<=m.z?0:m.y<=m.z?1:2);
+    float da=a==0?dd.x:a==1?dd.y:dd.z; bool pos=(da<0.)==(side==0); int f=a==1?(pos?1:0):a==2?(pos?3:2):(pos?5:4); vec4 L=D(b+10+f); if(L.x<0.) continue;
+    vec3 q=clamp((o+dd*t-A.xyz)/max(B.xyz-A.xyz,vec3(1e-5)),0.,1.); vec2 u=f==1?q.xz:f==0?vec2(q.x,1.-q.z):f==2?vec2(1.-q.x,1.-q.y):f==3?vec2(q.x,1.-q.y):f==4?vec2(q.z,1.-q.y):vec2(1.-q.z,1.-q.y);
+    int ur=int(L.y); u=ur==1?vec2(u.y,1.-u.x):ur==2?1.-u:ur==3?vec2(1.-u.y,u.x):u; vec4 R=D(b+4+f); vec2 w=mix(R.xy,R.zw,clamp(u,.001,.999)); vec4 c=texelFetch(tex,ivec3(clamp(ivec2(w*16.),0,15),int(L.x)),0);
+    if(c.a<.3) continue; best=t; col=vec4(lin(c.rgb)*tintOf(L.z),max(c.r,max(c.g,c.b))); if(any) return true;
+    float sg=pos?1.:-1.; vec3 nn=a==0?vec3(sg,0.,0.):a==1?vec3(0.,sg,0.):vec3(0.,0.,sg); if(ax>0) nn=turn(nn,ax,sn,cs); n=fy(fx(nn,rx),ry); return true;
+  }
+  return false;
+}
+// mode 0: stops at water. 1: goes through water. 2: only asks whether anything is in the way.
+bool march(vec3 o,vec3 d,float far,int mode,out Hit h){
+  h.water=false; vec3 inv=1./(d+vec3(equal(d,vec3(0)))*1e-7), a=(vec3(0)-o)*inv, b=(size-o)*inv, lo=min(a,b), hi=max(a,b); float t=max(max(lo.x,max(lo.y,lo.z)),0.), end=min(min(hi.x,min(hi.y,hi.z)),far); if(t>=end) return false;
+  vec3 st=vec3(greaterThan(d,vec3(0))); ivec3 c=ivec3(clamp(floor(o+d*(t+1e-4)),vec3(0),size-1.)), S=ivec3(size); vec3 fn=vec3(0.,1.,0.); bool wet=false,first=true;
+  for(int i=0;i<420;i++){
+    int k=int(texelFetch(skip,c,0).r), g=0;
+    if(k==0){
+      g=int(texelFetch(grid,c,0).r); vec4 P=D(g*2),Q=D(g*2+1); bool w=Q.x>.5;
+      if(w&&!wet&&!first&&mode==0){ h.t=t; h.n=fn; h.water=true; return true; } wet=w;
+      if(P.x>.5){
+        if(mode==2&&P.x<1.5) return true;
+        float best=1e9; vec4 col=vec4(1); vec3 n=fn; bool got=false; int st0=int(P.y),cn=int(P.z); vec3 lo2=o-vec3(c);
+        for(int e=0;e<cn&&e<14;e++) got=element(st0+e,lo2,d,max(t-1e-3,1e-4),best,n,col,mode==2)||got;
+        if(got&&best<far){ h.t=best; h.n=n; h.c=col.rgb; h.light=P.w*smoothstep(.45,.8,col.a); h.small=Q.y; h.gloss=Q.z; h.leaf=P.x>1.5; return true; }
+      }
+      k=1;
+    }
+    first=false; vec3 L=vec3(c-(k-1)), H=vec3(c+k), T=mix(L-o,H-o,st)*inv; float nt=min(T.x,min(T.y,T.z)); if(nt>=end) return false; vec3 p=o+d*nt; ivec3 nc=clamp(ivec3(floor(p)),ivec3(L),ivec3(H)-1);
+    if(T.x==nt){ nc.x=d.x>0.?int(H.x):int(L.x)-1; fn=vec3(-sign(d.x),0.,0.);} else if(T.y==nt){ nc.y=d.y>0.?int(H.y):int(L.y)-1; fn=vec3(0.,-sign(d.y),0.);} else { nc.z=d.z>0.?int(H.z):int(L.z)-1; fn=vec3(0.,0.,-sign(d.z)); }
+    t=nt; c=nc; if(any(lessThan(c,ivec3(0)))||any(greaterThanEqual(c,S))) return false;
+  }
+  return false;
+}
+float hash2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1,1)),f.x),f.y); }
+vec3 skyC(vec3 d,bool seen){
+  vec3 c=mix(low,top,pow(clamp(d.y*1.25+.05,0.,1.),.55)); float m=max(dot(d,sun),0.);
+  if(rays>0.&&stars<.5){ c+=sunC*(.05*pow(m,24.)+.02*pow(m,5.)); if(seen&&m>.9994) c+=sunC*6.; }
+  if(clouds>.5&&d.y>.02){ vec2 p=(eye.xz+d.xz/d.y*95.)/11.; vec2 q=floor(p); float n=noise(q*.21+4.)*.65+noise(q*.5)*.35; float f=smoothstep(.55,.6,n)*clamp(d.y*7.,0.,1.)*.75; c=mix(c,low*.5+sunC*.16+vec3(.12),f); }
+  if(stars>.5){ vec3 q=floor(d*140.); float r=fract(sin(dot(q,vec3(12.99,78.23,37.72)))*43758.5); c+=smoothstep(.992,1.,r)*vec3(1.1,.9,1.4)+.10*noise(d.xy*4.+d.z*3.)*vec3(.5,.25,.8); }
+  return c*sky;
+}
+vec3 cosine(vec3 n){ float a=6.2831853*rnd(),z=2.*rnd()-1.; vec3 v=vec3(sqrt(1.-z*z)*vec2(cos(a),sin(a)),z); return normalize(n+v*.999); }
+vec3 sunDir(){ return normalize(sun+.018*(vec3(rnd(),rnd(),rnd())*2.-1.)); }
+// Light from small sources: looks at a few and picks the most promising one. Returns its colour, and the ray that has to be clear.
+vec3 lamp(vec3 p,vec3 n,out vec3 dir,out float far){
+  dir=vec3(0.,1.,0.); far=0.; if(nLights<1) return vec3(0); float W=0.; vec3 pickC=vec3(0),pickP=vec3(0);
+  for(int i=0;i<8;i++){ int k=int(rnd()*float(nLights))%nLights; ivec2 q0=ivec2(k&1023,(k>>10)*2); vec4 a=texelFetch(lights,q0,0),b=texelFetch(lights,q0+ivec2(0,1),0); vec3 q=a.xyz+(vec3(rnd(),rnd(),rnd())-.5)*.7,v=q-p; float d2=dot(v,v),w=a.w*max(dot(n,v)/sqrt(d2),0.)/(d2+.6); W+=w; if(rnd()*W<w){ pickC=b.rgb; pickP=q; } }
+  if(W<=0.) return vec3(0); vec3 v=pickP-p; float l=length(v); dir=v/l; far=l-.95; return pickC*W/8.*float(nLights);
+}
+// Every ray goes through the one march() call below, which keeps the shader small enough for any driver.
+// job 0: the light path itself. 1: is the sun visible? 2: is the lamp visible? 3: is this bit of fog in the sun?
+void main(){
+  ivec2 px=ivec2(gl_FragCoord.xy); s0=uint(px.x)*1973u+uint(px.y)*9277u+uint(frame)*26699u+1u; rnd(); rnd();
+  vec2 uv=((gl_FragCoord.xy-.5+vec2(rnd(),rnd()))/res*2.-1.)*vec2(aspect,1.)*tanF; vec3 d=normalize(fwd+rgt*uv.x+up*uv.y),o=eye,thr=vec3(1),L=vec3(0),A=vec3(1),N=-d; float dep=400.;
+  bool spec=true,wet=false,alive=true; int seen=0,b=0; bvec4 todo=bvec4(false); vec3 sO=vec3(0),sD=sun,sC=vec3(0),lD=sun,lC=vec3(0),fO=vec3(0),fD=sun,fC=vec3(0); float lF=0.;
+  for(int it=0;it<24;it++){
+    int job=todo.w?3:todo.y?1:todo.z?2:0; if(job==0&&!alive) break;
+    vec3 ro=job==0?o:job==3?fO:sO, rd=job==0?d:job==1?sD:job==2?lD:fD; Hit h; bool got=march(ro,rd,job==2?lF:700.,job==0?(wet?1:0):2,h);
+    if(job>0){ if(job==1){ todo.y=false; if(!got) L+=sC; } else if(job==2){ todo.z=false; if(!got) L+=lC; } else { todo.w=false; if(!got) L+=fC; } continue; }
+    if(++b>7){ alive=false; continue; }
+    float t=got?h.t:300.;
+    if(b==1&&fog>0.){ float T=exp(-fog*t); L+=(1.-T)*fogC*sky; if(sunC.r>0.&&rays>0.){ fO=o+d*(-log(1.-rnd()*(1.-T))/fog); fD=sunDir(); fC=(1.-T)*sunC*rays*(.35+1.6*pow(max(dot(d,sun),0.),6.)); todo.w=true; } thr*=(got||stars>.5)?T:mix(T,1.,.6); }
+    if(wet) thr*=exp(-t*vec3(.32,.10,.06));
+    if(!got){ L+=thr*skyC(d,b==1||spec); alive=false; continue; }
+    vec3 p=o+d*h.t;
+    if(h.water){
+      vec3 n=h.n; if(n.y>.5){ vec2 q=p.xz; n=normalize(vec3(.045*sin(q.x*1.9+q.y*.7)+.03*sin(q.y*3.1-q.x*1.3),1.,.045*sin(q.y*1.7-q.x*.9)+.03*sin(q.x*2.7+q.y*2.1))); }
+      float F=.02+.98*pow(1.-max(dot(-d,n),0.),5.); if(b==1){ dep=h.t; N=n; }
+      if(rnd()<F){ d=reflect(d,n); d.y=abs(d.y); o=p+h.n*1e-3; } else { vec3 r=refract(d,n,.75); if(dot(r,r)>.1) d=r; o=p-h.n*1e-3; wet=true; thr*=vec3(.75,.9,.95); } spec=true; continue;
+    }
+    if(dot(h.n,d)>0.) h.n=-h.n;
+    if(seen==0){ A=h.light>.2?vec3(1):h.c; N=h.n; dep=h.t; }
+    if(h.light>0.&&(spec||h.small<.5)) L+=thr*(b==1?mix(h.c,vec3(1.,.55,.25)*dot(h.c,vec3(.5)),.35)*h.light*.4:h.c*h.light*(spec?.6:1.));
+    if(seen==1) L+=thr*amb*(1.-exp(-.3*h.t))*mix(vec3(.2),h.c,.3);
+    seen++; o=p+h.n*2e-3; wet=false;
+    if(h.gloss>0.&&rnd()<h.gloss+(1.-h.gloss)*.5*pow(1.-max(dot(-d,h.n),0.),5.)){ d=normalize(reflect(d,h.n)+cosine(h.n)*.22); if(h.gloss>.2) thr*=h.c*1.4; spec=true; continue; }
+    thr*=h.c; sO=o; if(sunC.r>0.){ sD=sunDir(); float c=dot(h.n,sD); sC=thr*sunC*c; todo.y=c>0.; } lC=thr*lamp(o,h.n,lD,lF); todo.z=lC.r+lC.g+lC.b>0.;
+    d=cosine(h.n); spec=false;
+    if(b>3){ float q=min(max(thr.r,max(thr.g,thr.b)),1.); if(rnd()>q) alive=false; thr/=max(q,1e-3); }
+  }
+  L=min(L,vec3(24.)); if(any(isnan(L))||any(isinf(L))) L=vec3(0);
+  o0=vec4(L,1.); o1=vec4(A,dep); o2=vec4(N,0.); if(frame>0){ o0+=texelFetch(last0,px,0); o1+=texelFetch(last1,px,0); o2+=texelFetch(last2,px,0); }
+}`;
+// Smooths what noise is left, without crossing edges or blurring the textures.
+const SMOOTH = `#version 300 es
+precision highp float; uniform sampler2D c0,c1,c2; uniform float n; uniform int step1; uniform bool start; uniform float strength; layout(location=0) out vec4 o0;
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy),S=textureSize(c0,0); vec4 a=texelFetch(c1,p,0)/n; vec3 m=texelFetch(c2,p,0).xyz/n; vec3 me=texelFetch(c0,p,0).rgb; if(start) me=me/n/(a.rgb+.03); vec3 sum=me; float w=1.; float lum=dot(me,vec3(.3,.6,.1));
+  for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ if(x==0&&y==0) continue; ivec2 q=p+ivec2(x,y)*step1; if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,S))) continue; vec4 b=texelFetch(c1,q,0)/n; vec3 k=texelFetch(c2,q,0).xyz/n; vec3 c=texelFetch(c0,q,0).rgb; if(start) c=c/n/(b.rgb+.03);
+    float g=exp(-float(x*x+y*y)*.25)*pow(max(dot(normalize(m+1e-5),normalize(k+1e-5)),0.),40.)*exp(-abs(a.a-b.a)/(.02*a.a*float(step1)+.05))*exp(-abs(dot(c,vec3(.3,.6,.1))-lum)/(strength*(lum+.05))); sum+=c*g; w+=g; } o0=vec4(sum/w,1.); }`;
+const FINISH = `#version 300 es
+precision highp float; uniform sampler2D c0,c1,bloom; uniform float n,exposure,glow,sat; uniform bool raw; uniform vec2 res; layout(location=0) out vec4 o0;
+vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.); }
+void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec3 c=raw?texelFetch(c0,p,0).rgb/n:texelFetch(c0,p,0).rgb*(texelFetch(c1,p,0).rgb/n+.03); vec2 u=gl_FragCoord.xy/res;
+  vec3 b=vec3(0); float w=0.; for(int l=2;l<7;l++){ float r=float(1<<l); for(int i=0;i<8;i++){ float a=float(i)*.785+float(l); b+=min(textureLod(bloom,u+vec2(cos(a),sin(a))*r/res,float(l)).rgb,vec3(12.)); w++; } } c=mix(c,b/w,glow);
+  c=aces(c*exposure*1.55); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,sat); c*=1.-.28*pow(length(u-.5)*1.25,3.); o0=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1); }`;
+function program(fs) {
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p;
+}
+const texture = (target, mk, filter = gl.NEAREST, mip) => { const t = gl.createTexture(); gl.bindTexture(target, t); mk(); gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, mip || filter); gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, filter); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) if (w !== gl.TEXTURE_WRAP_R || target !== gl.TEXTURE_2D) gl.texParameteri(target, w, gl.CLAMP_TO_EDGE); return t; };
+const floats = (data, w, h) => texture(gl.TEXTURE_2D, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, data));
+let P;
+function bind(p, set) {
+  gl.useProgram(p); let unit = 0;
+  for (const [k, v] of Object.entries(set)) {
+    const at = gl.getUniformLocation(p, k); if (!at) continue;
+    if (v && v.tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(v.target || gl.TEXTURE_2D, v.tex); gl.uniform1i(at, unit++); } else if (v && v.int != null) gl.uniform1i(at, v.int); else if (typeof v === 'boolean') gl.uniform1i(at, v ? 1 : 0); else if (typeof v === 'number') gl.uniform1f(at, v); else gl[`uniform${v.length}f`](at, ...v);
+  }
+}
+
+// ---------- a loaded place ----------
+const places = new Map();
+async function place(name) {
+  if (places.has(name)) return places.get(name);
+  if (!assets) { assets = await (await fetch('assets.json')).json(); info = await (await fetch('scenes.json')).json(); }
+  const made = BUILDS[name], s = made ? { size: made.size, origin: [0, 0, 0], states: ['minecraft:air'] } : info[name], [w, h, d] = s.size, cells = made ? new Uint16Array(w * h * d) : new Uint16Array(await (await fetch(name + '.bin')).arrayBuffer()), states = s.states.slice();
+  const p = { name, w, h, d, origin: s.origin, cells, states };
+  p.id = (state) => { let i = states.indexOf(state); if (i < 0) { i = states.length; states.push(state); } return i; };
+  p.at = (x, y, z) => { x -= p.origin[0]; y -= p.origin[1]; z -= p.origin[2]; return x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= d ? '' : states[cells[x + w * (z + d * y)]]; };
+  p.set = (x, y, z, state) => { cells[x - p.origin[0] + w * (z - p.origin[2] + d * (y - p.origin[1]))] = p.id(state); };
+  if (s.boxes) {
+    // Only the bastion itself: its own pieces, and only the blocks bastions are made of.
+    const keep = states.map((q) => /blackstone|basalt|gold_block|chest|lantern|chain|spawner|glowstone/.test(q) || (/lava/.test(q) && /treasure|bridge/.test(name)) || (/soul_sand|nether_wart(\[|$)/.test(q) && name === "shape_housing"));
+    for (let y = 0, i = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++, i++) if (cells[i] && !(keep[cells[i]] && s.boxes.some((b) => x + s.origin[0] >= b[0] && y + s.origin[1] >= b[1] && z + s.origin[2] >= b[2] && x + s.origin[0] <= b[3] && y + s.origin[1] <= b[4] && z + s.origin[2] <= b[5]))) cells[i] = 0;
+  }
+  if (made) made.make(p);
+  if (EDIT[name]) EDIT[name](p);
+  layers = []; layerOf = new Map();
+  const { pal, elems } = compile(states, made && made.light); p.pal = pal;
+  const base = pal.length * 2, data = new Float32Array(2048 * Math.ceil((base + elems.length * 16) / 2048) * 4), put = (i, ...v) => data.set(v, i * 4);
+  pal.forEach((q, i) => { put(i * 2, q.kind, q.start, q.count, q.light); put(i * 2 + 1, q.water, q.small, q.gloss, 0); });
+  elems.forEach((e, i) => {
+    const b = base + i * 16, r = e.rot, sc = (v) => v.map((x) => x / 16);
+    put(b, ...sc(e.from), e.rx + 4 * e.ry); put(b + 1, ...sc(e.to), r ? { x: 1, y: 2, z: 3 }[r.axis] : 0); put(b + 2, ...(r ? sc(r.origin) : [0, 0, 0]), r ? (r.angle * Math.PI) / 180 : 0); put(b + 3, r && r.rescale ? 1 : 0, 0, 0, 0);
+    e.faces.forEach((f, k) => { put(b + 4 + k, ...(f ? sc(f.uv) : [0, 0, 0, 0])); put(b + 10 + k, ...(f ? [f.l, f.r, f.tint, 0] : [-1, 0, 0, 0])); });
+  });
+  // How far each cell is from anything, so rays can jump over empty space.
+  const far = new Uint8Array(cells.length), W = w, A = w * d; for (let i = 0; i < far.length; i++) { const q = pal[cells[i]]; far[i] = q.kind || q.water ? 0 : 60; }
+  for (const [s0, e0, dir] of [[0, far.length, 1], [far.length - 1, -1, -1]]) for (let i = s0; i !== e0; i += dir) {
+    let v = far[i]; if (!v) continue; const x = i % W, z = Math.floor(i / W) % d, y = Math.floor(i / A);
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const q of [[a, -dir, c], [a, 0, -dir], [-dir, 0, 0]]) { const X = x + q[0], Y = y + q[1], Z = z + q[2]; if (X < 0 || Y < 0 || Z < 0 || X >= w || Y >= h || Z >= d) continue; const n = far[X + W * (Z + d * Y)] + 1; if (n < v) v = n; }
+    far[i] = v;
+  }
+  const lamps = []; for (let i = 0; i < cells.length; i++) { const q = pal[cells[i]]; if (q.small && q.light) { const x = i % W, z = Math.floor(i / W) % d, y = Math.floor(i / A), c = hex(COLOUR[q.name] || '#ffb45c'), k = q.light * (/torch|lantern$/.test(q.name) ? 0.32 : 0.6); lamps.push([x + 0.5, y + 0.5, z + 0.5, k, ...c.map((v) => v / Math.max(...c)), 1]); } }
+  const lw = 1024, lh = 2 * Math.max(1, Math.ceil(lamps.length / lw)), ld = new Float32Array(lw * lh * 4); lamps.forEach((l, i) => { const x = i % lw, y = Math.floor(i / lw) * 2; ld.set(l.slice(0, 4), (x + lw * y) * 4); ld.set(l.slice(4), (x + lw * (y + 1)) * 4); });
+  const px = await Promise.all(layers.map(pixels)), all = new Uint8Array(16 * 16 * 4 * layers.length); px.forEach((q, i) => all.set(q, i * 1024));
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  // The files are ordered x, z, y, so the grid texture is too. It is reordered here to x, y, z.
+  const cube = new Uint16Array(cells.length), skip = new Uint8Array(cells.length); for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) { const a = x + w * (z + d * y), b = x + w * (y + h * z); cube[b] = cells[a]; skip[b] = far[a]; }
+  const vol = (inner, fmt, type, v) => texture(gl.TEXTURE_3D, () => gl.texImage3D(gl.TEXTURE_3D, 0, inner, w, h, d, 0, fmt, type, v));
+  Object.assign(p, { base, lamps: lamps.length, solid: (x, y, z) => { const q = pal[cells[x + w * (z + d * y)]]; return q && (q.kind || q.water); }, T: { grid: vol(gl.R16UI, gl.RED_INTEGER, gl.UNSIGNED_SHORT, cube), skip: vol(gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, skip), data: floats(data, 2048, data.length / 8192), lights: floats(ld, lw, lh), tex: texture(gl.TEXTURE_2D_ARRAY, () => gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 16, 16, layers.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, all)) } });
+  places.set(name, p); return p;
+}
+// Small touches to the real places, such as things the game stores as entities.
+const groundAt = (p, x, z) => { for (let y = p.origin[1] + p.h - 1; y > p.origin[1]; y--) if (/grass_block|sand$|dirt|stone$/.test(p.at(x, y, z))) return y; return 0; };
+// Takes the top off a rampart, so the room with the chest can be seen from above.
+const openTop = (p, at = 15) => { const y0 = Math.min(...info[p.name].boxes.map((b) => b[1])) + at - p.origin[1]; p.cells.fill(0, p.w * p.d * y0); };
+const EDIT = {
+  stables_open: (p) => openTop(p), housing_open: (p) => openTop(p), bridge_open: (p) => openTop(p), stables_chests: (p) => openTop(p, 19), housing_chests: (p) => openTop(p, 19),
+  // Digs down to the chest.
+  buried_treasure(p) { const [cx, cz] = [-39, 313]; let cy = 0; for (let y = 50; y < 90; y++) if (p.at(cx, y, cz).includes("chest")) cy = y; p.chest = cy; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) for (let y = 0; y < 14; y++) if (Math.hypot(a, b) < 1.3 + y * 0.9 && (y || a || b)) p.set(cx + a, cy + y, cz + b, "minecraft:air"); if (cy) p.set(cx, cy, cz, "minecraft:chest[facing=south]"); },
+  // A lit portal on the hill above the coast.
+  shipwreck(p) { let x = 0, z = 0, y = 0; for (let i = -112; i < -80; i += 2) for (let k = 203; k < 236; k += 2) { const g = groundAt(p, i, k); if (g >= y) { x = i; z = k; y = g + 1; } } p.hill = [x, y, z]; for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) for (let k = 0; k < 6; k++) if (i > -2 || k) p.set(x + i, y + k, z + j, "minecraft:air"); for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) p.set(x - 1 + i, y - 1 + k, z, i % 3 === 0 || k % 4 === 0 ? "minecraft:obsidian" : "minecraft:nether_portal[axis=x]"); },
+  // The portal, filled and lit, with two torches so the room can be seen.
+  stronghold(p) {
+    const [ox, oy, oz] = p.origin, at = []; p.states.forEach((s, i) => { if (s.startsWith('minecraft:end_portal_frame')) p.states[i] = s.replace('eye=false', 'eye=true'); });
+    for (let y = 0; y < p.h; y++) for (let z = 0; z < p.d; z++) for (let x = 0; x < p.w; x++) if (p.states[p.cells[x + p.w * (z + p.d * y)]].startsWith('minecraft:end_portal_frame')) at.push([x + ox, y + oy, z + oz]);
+    const lo = [0, 2].map((i) => Math.min(...at.map((a) => a[i]))), hi = [0, 2].map((i) => Math.max(...at.map((a) => a[i]))), y = at[0][1]; p.portal = [lo, hi, y];
+    for (let x = lo[0] + 1; x < hi[0]; x++) for (let z = lo[1] + 1; z < hi[1]; z++) p.set(x, y, z, 'minecraft:end_portal');
+    for (const [x, z] of [[lo[0], lo[1]], [hi[0], lo[1]], [lo[0], hi[1]], [hi[0], hi[1]]]) if (p.at(x, y, z) === 'minecraft:air') p.set(x, y, z, 'minecraft:torch');
+  },
+  end(p) { const [ox, oy, oz] = p.origin; for (let x = 0; x < p.w; x++) for (let z = 0; z < p.d; z++) for (let y = p.h - 3; y > 50; y--) { const s = p.states[p.cells[x + p.w * (z + p.d * y)]]; if (s === 'minecraft:bedrock' && Math.hypot(x + ox, z + oz) > 20) { p.set(x + ox, y + oy + 1, z + oz, 'minecraft:crystal'); break; } } },
+};
+
+// ---------- rendering ----------
+const norm = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const breathe = () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });
+const ready = (sync) => new Promise((ok) => { const poll = () => { const s = gl.clientWaitSync(sync, 0, 0); if (s === gl.TIMEOUT_EXPIRED) breathe().then(poll); else { gl.deleteSync(sync); ok(); } }; gl.flush(); poll(); });
+async function draw(name, cam = {}, w = 1600, h = 800, spp = 400, clean = 0.35) {
+  P = P || { trace: program(TRACE), smooth: program(SMOOTH), finish: program(FINISH) };
+  const p = await place((SCENES[name] || {}).place || name), S = { env: STUDIO, ...SCENES[name], ...cam }, E = { ...((SCENES[name] || {}).env || STUDIO), ...cam.env }, o = p.origin, eye = S.eye.map((v, i) => v - o[i]), f = norm(S.look.map((v, i) => v - S.eye[i])), r = norm(cross(f, [0, 1, 0])), u = cross(r, f);
+  cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);
+  const target = (n, inner = gl.RGBA32F) => { const t = Array.from({ length: n }, () => texture(gl.TEXTURE_2D, () => gl.texStorage2D(gl.TEXTURE_2D, 1, inner, w, h))), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); t.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x, 0)); gl.drawBuffers(t.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return { t, fb }; };
+  let A = target(3), B = target(3); const three = gl.TEXTURE_3D;
+  const fixed = { grid: { tex: p.T.grid, target: three }, skip: { tex: p.T.skip, target: three }, tex: { tex: p.T.tex, target: gl.TEXTURE_2D_ARRAY }, data: { tex: p.T.data }, lights: { tex: p.T.lights }, size: [p.w, p.h, p.d], eye, fwd: f, rgt: r, up: u, sun: E.sun ? norm(E.sun) : [0, 1, 0], sunC: E.sunC, top: E.top, low: E.low, fogC: E.fogC, amb: E.amb, tint1: hex(E.grass), tint2: hex(E.leaf), tanF: Math.tan((S.fov * Math.PI) / 360), aspect: w / h, sky: E.sky, fog: E.fog, rays: E.rays, stars: E.stars ? 1 : 0, clouds: E.sun && !E.stars && E.clouds !== false ? 1 : 0, nLights: { int: p.lamps }, elemBase: { int: p.base }, res: [w, h] };
+  const t0 = performance.now();
+  for (let i = 0; i < spp; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); bind(P.trace, { ...fixed, last0: { tex: A.t[0] }, last1: { tex: A.t[1] }, last2: { tex: A.t[2] }, frame: { int: i } }); gl.enable(gl.SCISSOR_TEST); for (let y = 0; y < h; y += 200) for (let x = 0; x < w; x += 400) { gl.scissor(x, y, 400, 200); gl.drawArrays(gl.TRIANGLES, 0, 3); await ready(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); } gl.disable(gl.SCISSOR_TEST); [A, B] = [B, A]; if (gl.isContextLost()) throw new Error('The graphics card stopped responding'); }
+  let X = target(1), Y = target(1), src = A.t[0], first = true;
+  if (clean) for (const st of [1, 2, 4]) { gl.bindFramebuffer(gl.FRAMEBUFFER, X.fb); bind(P.smooth, { c0: { tex: src }, c1: { tex: A.t[1] }, c2: { tex: A.t[2] }, n: spp, step1: { int: st }, start: first, strength: clean }); gl.drawArrays(gl.TRIANGLES, 0, 3); src = X.t[0]; [X, Y] = [Y, X]; first = false; }
+  // A copy with smaller versions of itself, for the glow around bright things.
+  const levels = Math.floor(Math.log2(Math.max(w, h))) + 1, bloom = texture(gl.TEXTURE_2D, () => gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA16F, w, h), gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bloom, 0);
+  P.copy = P.copy || program('#version 300 es\nprecision highp float; uniform sampler2D c0; uniform float n; out vec4 o; void main(){ o=vec4(min(texelFetch(c0,ivec2(gl_FragCoord.xy),0).rgb/n,vec3(20.)),1); }');
+  bind(P.copy, { c0: { tex: A.t[0] }, n: spp }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, bloom); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); bind(P.finish, { c0: { tex: clean ? src : A.t[0] }, c1: { tex: A.t[1] }, bloom: { tex: bloom }, n: spp, exposure: E.exposure, sat: E.sat || 1.12, glow: E.glow == null ? 0.1 : E.glow, raw: !clean, res: [w, h] }); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  for (const q of [A, B, X, Y]) { q.t.forEach((t) => gl.deleteTexture(t)); gl.deleteFramebuffer(q.fb); } gl.deleteTexture(bloom); gl.deleteFramebuffer(fb);
+  return Math.round(performance.now() - t0);
+}
+async function render(name, cam, w, h, spp) { const ms = await draw(name, cam, w, h, spp); view.width = cv.width; view.height = cv.height; view.getContext('2d').drawImage(cv, 0, 0); return `${name} ${cv.width}x${cv.height} in ${ms} ms, ${gl.getError() || 'no errors'}`; }
+const save = (name, quality = 0.82, folder = 'scenes') => new Promise((ok) => view.toBlob(async (b) => { await fetch('save/' + folder + '/' + name, { method: 'POST', body: b }); ok(`${name}: ${Math.round(b.size / 1024)} KB`); }, 'image/webp', quality));
+// Where world positions land in a picture, in percent from the left and top. For labels on the guide pictures.
+function project(cam, ratio, points) { const f = norm(cam.look.map((v, i) => v - cam.eye[i])), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), k = Math.tan((cam.fov * Math.PI) / 360), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0); return points.map((p) => { const v = p.map((x, i) => x - cam.eye[i]), z = dot(v, f); return [50 + (dot(v, r) / z / k / ratio) * 50, 50 - (dot(v, u) / z / k) * 50].map((x) => Math.round(x * 10) / 10); }); }
+// Several pictures on one sheet. jobs: [[scene, camera], ...]
+async function sheet(jobs, cols = 3, w = 480, h = 240, spp = 24) {
+  view.width = cols * w; view.height = Math.ceil(jobs.length / cols) * h; const g = view.getContext('2d'); g.font = 'bold 16px sans-serif';
+  for (let i = 0; i < jobs.length; i++) { const x = (i % cols) * w, y = Math.floor(i / cols) * h; await draw(jobs[i][0], jobs[i][1], w, h, spp, 0.6); g.drawImage(cv, x, y); const t = `${i} ${jobs[i][0]}`; g.fillStyle = '#000'; g.fillText(t, x + 9, y + 21); g.fillStyle = '#fff'; g.fillText(t, x + 8, y + 20); }
+  return jobs.length;
+}
+// Finds open spots that can see a target, spread around it.
+async function spots(name, look, { near = 18, far = 60, count = 9, lift = [2, 26], room = 3, seed = 1 } = {}) {
+  const p = await place(name), o = p.origin, t = look.map((v, i) => v - o[i]), out = []; let s = seed; const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  const open = (e) => { for (let a = -room; a <= room; a++) for (let b = -1; b <= 1; b++) for (let c = -room; c <= room; c++) { const x = Math.floor(e[0]) + a, y = Math.floor(e[1]) + b, z = Math.floor(e[2]) + c; if (x < 0 || y < 0 || z < 0 || x >= p.w || y >= p.h || z >= p.d || p.solid(x, y, z)) return false; } return true; };
+  const reach = (e, q) => { const v = q.map((x, i) => x - e[i]), l = Math.hypot(...v), n = Math.ceil(l * 2); for (let i = 1; i < n; i++) { const c = e.map((x, k) => Math.floor(x + (v[k] * i) / n)); if (p.solid(...c)) return i / n; } return 1; };
+  for (let i = 0; i < 6000; i++) { const a = rnd() * 6.283, r = near + rnd() * (far - near), e = [t[0] + Math.cos(a) * r, t[1] + lift[0] + rnd() * (lift[1] - lift[0]), t[2] + Math.sin(a) * r]; if (e[0] < 4 || e[2] < 4 || e[0] > p.w - 4 || e[2] > p.d - 4 || e[1] > p.h - 3 || !open(e)) continue; let score = 0; for (const [x, y, z] of [[0, 0, 0], [8, 3, 0], [-8, 3, 0], [0, 3, 8], [0, 3, -8], [0, 10, 0], [6, -4, 6], [-6, -4, -6]]) score += reach(e, [t[0] + x, t[1] + y, t[2] + z]); out.push({ score, a, eye: e.map((v, k) => Math.round((v + o[k]) * 10) / 10) }); }
+  out.sort((x, y) => y.score - x.score); const best = []; for (const c of out) { if (best.length >= count) break; if (best.every((b) => Math.abs(Math.atan2(Math.sin(b.a - c.a), Math.cos(b.a - c.a))) > 4.6 / count)) best.push(c); }
+  return best;
+}
+async function scout(name, look, opts = {}) { const list = await spots(name, look, opts); await sheet(list.map((c) => [name, { eye: c.eye, look, ...(opts.cam || {}) }]), opts.cols || 3); return list.map((c, i) => `${i}: ${c.eye.join(', ')} (${c.score.toFixed(1)})`); }
+// ---------- pictures for the Guides pages ----------
+// await guidePictures() draws them all into images\guides and returns where the labels go. await guidePictures(['back_stables']) draws one.
+async function guidePictures(pick, spp = 200) {
+  // Local rampart coordinates (x towards the front, z along it) to world positions.
+  const FRAME = {
+    stables_triple: ([x, y, z]) => [176 + x, 55 + y, -144 + z], stables_double: ([x, y, z]) => [174 + x, 55 + y, -160 + z], stables_single: ([x, y, z]) => [174 + x, 55 + y, -128 + z],
+    housing_triple: ([x, y, z]) => [34 + z, 56 + y, -255 - x], housing_single: ([x, y, z]) => [50 + z, 56 + y, -255 - x], housing_ruin: ([x, y, z]) => [161343 - z, 56 + y, 299664 + x],
+    bridge_triple: ([x, y, z]) => [-254 + x, 56 + y, -144 + z], bridge_single: ([x, y, z]) => [-254 + x, 56 + y, -192 + z],
+  };
+  FRAME.stables_open = FRAME.stables_double; FRAME.housing_open = FRAME.housing_single; FRAME.bridge_open = FRAME.bridge_single;
+  // Whole bastions: x towards the front from the back wall, z along the back wall seen from the front, left to right reversed.
+  FRAME.shape_stables = ([x, y, z]) => [174 + x, 31 + y, -160 + z]; FRAME.stables_lower = FRAME.stables_good = FRAME.stables_bad = FRAME.shape_stables;
+  FRAME.shape_housing = ([x, y, z]) => [34 + z, 32 + y, -255 - x];
+  FRAME.shape_bridge = ([x, y, z]) => [-240 - x, 32 + y, -160 - z];
+  FRAME.shape_treasure = ([x, y, z]) => [-142 + z, 32 + y, 46 + x];
+  const cam = (name, eye, look, fov, sun = [0.6, 0.7, 0.35], env = {}) => { const m = FRAME[name], o = m([0, 0, 0]), s = m(sun); return { eye: m(eye), look: m(look), fov, env: { sun: s.map((v, i) => v - o[i]), ...env } }; };
+
+  FRAME.stables_chests = FRAME.stables_triple; FRAME.housing_chests = FRAME.housing_triple; const IN = { amb: [5, 4.8, 4.8], exposure: 1.7 };
+
+  FRAME.stables_front = FRAME.shape_stables;
+
+  const U = [0.5, 0.9, -0.3], B = [-0.7, 0.75, 0.55], K = [-0.6, 0.7, 0.35], F = [0.6, 0.7, 0.35];
+  const gap = (n) => Array.from({ length: n }, (_, i) => [7.5, 17.02, 9.5 + i]);
+  const SHOTS = {
+    chests_housing: ['housing_chests', [17, 27, 9.5], [7, 17, 9.5], 40, U, IN, gap(3)], chests_stables: ['stables_chests', [17, 27, 9.5], [7, 17, 9.5], 40, U, IN, gap(2)],
+    room_housing: ['housing_triple', [13.6, 19.8, 4.2], [7, 17.2, 10], 58, U, IN, gap(3)], room_stables: ['stables_triple', [13.6, 19.8, 4.2], [7, 17.2, 10], 58, U, IN, gap(2)],
+    middle_housing: ['housing_open', [12, 24, 6], [5, 13, 7], 38, U, IN, [[3.5, 14, 6.5]]], middle_stables: ['stables_open', [12, 24, 6], [5, 13, 7], 38, U, IN, [[3.5, 14, 9.5]]], middle_bridge: ['bridge_open', [12, 24, 6], [5, 13, 7], 38, U, IN, [[3.5, 14, 7.5]]],
+    low_housing: ['housing_single', [25, 5.4, 9], [11, 4, 12], 44, U, IN, [[12.5, 3.5, 13.5]]], low_stables: ['stables_double', [25, 5.4, 9], [11, 4, 12], 44, U, IN, [[12.5, 3.5, 13.5]]],
+    ruin_housing: ['housing_ruin', [-11, 12, -5], [6, 4.5, 7], 46, K, { exposure: 1.6 }, [[6.5, 3.5, 4.5]]], ruin_stables: ['stables_single', [-11, 12, -5], [6, 4.5, 7], 46, K, { exposure: 1.6 }, [[6.5, 3.5, 4.5]]],
+    back_housing: ['shape_housing', [-62, 54, -22], [0, 30, 15], 44, B, { exposure: 1.6 }, [[0, 44, 16]]], back_stables: ['shape_stables', [-62, 54, -14], [0, 30, 23], 44, B, { exposure: 1.6 }, [[1, 40, 16], [1, 34, 32]]],
+    gapback_good: ['stables_good', [-30, 14, 40], [0, 11.5, 40], 42, B, { exposure: 1.8 }, []], gapback_bad: ['stables_bad', [-30, 14, 8], [0, 11.5, 8], 42, B, { exposure: 1.8 }, []],
+    gapfront_good: ['stables_front', [33, 25, 41.5], [15, 22.6, 41.5], 42, F, { exposure: 1.9, amb: [3.4, 3.2, 3.2] }, [[16, 23.5, 41.5]]], gapfront_bad: ['stables_front', [33, 25, 6.5], [15, 22.6, 6.5], 42, F, { exposure: 1.9, amb: [3.4, 3.2, 3.2] }, [[16, 23, 6.5]]],
+    whole_housing: ['shape_housing', [92, 60, -52], [20, 27, 8], 42, F, { exposure: 1.6 }, []], whole_stables: ['shape_stables', [98, 56, -44], [18, 27, 20], 42, F, { exposure: 1.6 }, []],
+    whole_bridge: ['shape_bridge', [95, 58, -66], [10, 33, 0], 40, F, { exposure: 1.5 }, []], whole_treasure: ['shape_treasure', [120, 84, -90], [40, 40, 2], 46, F, { exposure: 1.6 }, []],
+  };
+  const out = {}, only = pick || Object.keys(SHOTS);
+  for (const n of only) { const [s, e, l, fov, sun, env, pins] = SHOTS[n], c = cam(s, e, l, fov, sun, env); await render(s, c, 960, 600, spp); const size = await save(n, 0.82, 'guides'); out[n] = project(c, 1.6, pins.map(FRAME[s])).map((p) => p.join(',')).join(' ') + ' | ' + size; }
+  return out;
+}
+// Runs a job file from the data folder: ?job=name runs name.js and writes name.txt and name.png next to it.
+const job = new URLSearchParams(location.search).get('job');
+if (job) (async () => {
+  let note; try { note = await new (Object.getPrototypeOf(async () => {}).constructor)(await (await fetch(job + '.js')).text())(); } catch (e) { note = 'ERROR ' + (e.stack || e); }
+  if (view.width > 300) await new Promise((ok) => view.toBlob(async (b) => { await fetch('note/' + job + '.png', { method: 'POST', body: b }); ok(); }));
+  await fetch('note/' + job + '.txt', { method: 'POST', body: typeof note === 'string' ? note : JSON.stringify(note, null, 1) });
+})();
+</script>

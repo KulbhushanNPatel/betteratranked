@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Check the coach against real matches</title>
+<!-- Compares the coach's predictions with what really happened in the sampled matches.
+     Open through tools\serve.ps1. "Predicted" and "real" should be close in every row. -->
+<style>body{font:15px system-ui;margin:2rem;max-width:60rem}pre{background:#eee;padding:1rem;white-space:pre-wrap}</style>
+<h1>Coach check</h1><pre id="out">Working…</pre>
+<script src="../js/splits.js"></script><script src="../js/coach.js"></script><script src="../data/averages.js"></script>
+<script>
+const byMatch = new Map();
+for (const [elo, , , ev, id, won] of MCSR_SAMPLE.rows) byMatch.set(id, [...(byMatch.get(id) || []), { rank: Splits.rankIndex(elo), runs: Splits.parseRuns(ev), won: won === 1, lost: won === 0 }]);
+const sides = [...byMatch.values()].filter((p) => p.length === 2).flatMap(([a, b]) => [{ ...a, foeRuns: b.runs, foe: b.rank }, { ...b, foeRuns: a.runs, foe: a.rank }]);
+// Each rank is split in two by match. One half describes the players, the other half is predicted, then they swap.
+const half = (s, i) => (sides.indexOf(s) >> 1) % 2 === i, model = {};
+for (let r = 0; r < 6; r++) for (const i of [0, 1]) { const d = Coach.describe(sides.filter((s) => s.rank === r && half(s, 1 - i))); model[r + ':' + i] = Coach.build(d, d); }
+const lines = [], report = (title, rows) => { lines.push(title); for (const [k, v] of rows) if (v.n) lines.push(`  ${k.padEnd(34)} predicted ${(100 * v.p / v.n).toFixed(0).padStart(3)}%   real ${(100 * v.w / v.n).toFixed(0).padStart(3)}%   (${v.n} cases)`); lines.push(''); };
+const add = (o, k, p, w) => { const v = o.get(k) || { n: 0, p: 0, w: 0 }; v.n++; v.p += p; v.w += w; o.set(k, v); };
+const alive = (runs, t) => { const last = runs[runs.length - 1]; return !(last.end != null && last.end <= t) && !(last.out && last.out.how === 'forfeit' && last.out.time <= t); };
+
+for (const minute of [4, 8, 12]) {
+  const bins = new Map([['under 20%', { n: 0, p: 0, w: 0 }], ['20-40%', { n: 0, p: 0, w: 0 }], ['40-60%', { n: 0, p: 0, w: 0 }], ['60-80%', { n: 0, p: 0, w: 0 }], ['over 80%', { n: 0, p: 0, w: 0 }]]), t = minute * 60000;
+  for (const s of sides) { if ((!s.won && !s.lost) || !alive(s.runs, t) || !alive(s.foeRuns, t)) continue; const i = half(s, 0) ? 0 : 1, p = Coach.winRate(model[s.rank + ':' + i], model[s.foe + ':' + i], 200, { clock: t, a: Coach.position(s.runs, t), b: Coach.position(s.foeRuns, t) }); add(bins, [...bins.keys()][Math.min(4, Math.floor(p * 5))], p, s.won ? 1 : 0); }
+  report(`Who wins, judged ${minute} minutes in`, bins);
+}
+lines.push('Real chance of winning after a reset, by where the opponent is');
+Coach.resetOdds(sides).forEach((p, i) => lines.push('  ' + Splits.STAGES[i].name.padEnd(14) + (100 * p).toFixed(0) + '%'));
+document.getElementById('out').textContent = lines.join('\n');
+</script>

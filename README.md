@@ -1,0 +1,91 @@
+# BetterAtRanked
+
+Looks up MCSR Ranked players, compares their splits with any rank from Coal to Netherite, and finds the one change that would win them the most matches.
+
+**Run it:** open `index.html`. There is nothing to install or build, and any static host can serve the folder.
+To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -File tools\serve.ps1` and open http://localhost:8080.
+
+| File | What it does |
+|---|---|
+| `js/splits.js` | Ranks, split times, fail rates and the weakness score |
+| `js/coach.js` | Finds "the one thing" by simulating matches |
+| `js/grades.js` | D to S grades for matches, splits and players, against their own rank |
+| `js/guides.js` | Advice and links for each split, seed and bastion |
+| `js/library.js` | Everything written on the Guides pages, and which guide to suggest for each problem |
+| `js/speed-guides.js` | Keybinds, search crafting and what to pack, with the food and wood sums |
+| `js/guide-pages.js` | Draws the Guides pages |
+| `js/goals.js` | The sums for "Did it work?" and rank goals |
+| `js/advancements.js` | Every advancement, fails included, and who has earned them |
+| `js/goals-page.js` | Draws the Goals page and the advancement pop-ups |
+| `js/share.js` | Draws the share card as a 1200 by 630 picture |
+| `js/match-log.js` | Shows where time was lost in one match, from its full log |
+| `js/credits.js` | The Credits page. Add everyone whose work is used |
+| `js/api.js` | MCSR Ranked API calls, the saved searches and matches, and the request limit |
+| `js/ui.js` | Shared page parts: formatting, tooltip, charts |
+| `js/art.js` | Pixel art icons, drawn in code |
+| `js/app.js` | Pages |
+| `images/` | Seed and bastion pictures collected from the web |
+| `images/logo/` | The logo with a clear background, the tab icon cut from it, and the original file |
+| `images/scenes/` | Pictures behind "the one thing", rendered from real 1.16.1 worlds |
+| `images/guides/` | Bastion comparison pictures, rendered from real generated bastions with the terrain removed |
+| `images/ranks/` | The logo of every rank and division, cut from the sheet on mcsrranked.com |
+| `data/averages.js` | Sampled matches behind the rank times. Generated, don't edit |
+| `data/steps.js` | When each rank usually reaches the small steps, such as lava or the first blaze rod. Generated, don't edit |
+| `data/crafts.js` | Search crafts in 8 languages. Generated, don't edit |
+| `tools/build-crafts.ps1` | Makes `data/crafts.js` from `crafts.txt`, testing each search with `crafts.cs`, which acts like the 1.16.1 recipe book |
+| `tools/build-averages.ps1` | Makes `data/averages.js` from random players' histories |
+| `tools/build-steps.ps1` | Makes `data/steps.js` from the matches `build-averages.ps1` downloaded. Run it after that one |
+| `tools/render-scenes.ps1` | Makes `images/scenes` and `images/guides`: cuts places out of local worlds (`world.cs`) and path traces them in the browser (`scenes.html`). Needs PrismLauncher with 1.16.1 |
+| `tools/builds.js` | Four scenes we designed ourselves (village, shipwreck, ruined portal, buried treasure), built in code for the scene renderer |
+| `tools/check-coach.html` | Tests the coach's predictions against real matches |
+
+## Putting it online
+
+The code is on GitHub and Cloudflare Pages publishes it. Every push to the `main` branch goes live by itself after about a minute. Settings of the Pages project:
+
+| Setting | Value |
+|---|---|
+| Framework preset | None |
+| Build command | `mkdir -p dist && cp -r index.html css js data images dist/` |
+| Build output directory | `dist` |
+
+Only the files in that command go online, so `docs`, `tools` and this file stay off the site. If the site ever needs a new folder, add it there too. To undo a bad update, open the project's Deployments in Cloudflare and roll back to an older one.
+
+Secret keys belong in the project's settings on Cloudflare, never in these files.
+
+## The request limit
+
+The MCSR Ranked API allows 500 requests per 10 minutes for each IP address. Visitors call it from their own browser, so each connection has its own limit.
+
+- Finished matches never change, so each one is saved in the browser and only downloaded once.
+- The full log of a match is saved with it. Matches saved before this was added take one request when they are opened.
+- Player searches are saved for 10 minutes, season history for a day.
+- The site counts its own requests and stops at 470, then shows what it has.
+
+If a shared server is ever added in front of the API, all visitors would share that server's one limit. It would need its own saved copy of matches, and probably an API key with a higher limit.
+
+## Goals, fixes and advancements
+
+These are saved in the visitor's browser, one entry for each player (`goals:<player id>`), so they don't follow anyone to another device. The first time a player is opened, everything they already earned is saved without pop-ups.
+
+"Did it work?" compares the matches before and after starting on a fix. The answer only changes every 20 matches. On random matches where nothing had changed, a check still said "It worked" 10 to 13% of the time, which the page tells visitors. Test it again if you change the numbers at the top of `js/goals.js`.
+
+Copying and downloading the share card needs a web address. Browsers block it when `index.html` is opened from a folder.
+
+## The guides
+
+The text is in `js/library.js`, in our own words. Sources and open questions are in `docs/guide-library.md`. Bastion measurements were read from the 1.16.1 game files and checked against 30 generated bastions. Routes change often, so update `CHECKED` in `js/library.js` when you go through them again.
+
+## Updating the rank times
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build-averages.ps1
+```
+
+It takes about 15 minutes because requests are spaced out (40 a minute).
+Downloaded matches are kept in the temp folder, so each run adds to the last one until that folder is cleared.
+
+## Later
+
+- Scheduled, slow background updates of the rank times
+- Live matches on the home page

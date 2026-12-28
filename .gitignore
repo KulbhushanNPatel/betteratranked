@@ -1,0 +1,12 @@
+# Made by Cloudflare when it builds the site
+dist/
+node_modules/
+.wrangler/
+
+# Secret keys never go on GitHub
+.dev.vars*
+.env*
+
+# Windows
+Thumbs.db
+desktop.ini

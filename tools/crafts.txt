@@ -1,0 +1,211 @@
+// The searches shown on the site, picked from the community sheets. build-crafts.ps1 tests each one.
+// == file name in the game | who made the sheet | link | one line about it
+// item: search search ...   (_ is a space, except after a colon)
+== en_us | darvz, rysel, trawa and amartema | https://docs.google.com/document/d/19nlwej-fUvKYNf1SX_u0Ks-WlfR30Ke2RQ-hYPxpMF4/mobilebasic | No language to learn and hardly any rebinds. The weak spots are tools and pickaxes, which often show extra items.
+fns: fl
+pick: ka
+bucket: ke
+axe: +8
+ingot-ow: got
+bread: bre
+boat: boa
+bricks: r_
+wool: wo
+stick: sti
+glow: ws
+powder: z
+eye: _e
+bed: be
+garrot: rot
+ingot: got
+axe-b: +8
+sword: +4 +5
+ghelm: ad
+bow: bow
+anchor: aw
+bed-f: be
+gpick: ka
+gapple: pp
+xbow: os
+== fy_nl | rysel | https://docs.google.com/document/d/18jyYqM5Ci3IGQwxfS35ybUT--Ly6kpBax7LTvwIc4oQ/mobilebasic | The easiest step up from English: very short searches, few rebinds and familiar words. Tools need the number searches.
+fns: _e
+pick: 8
+bucket: am
+axe: +8
+ingot-ow: ê
+bread: bô
+boat: oat
+bricks: et
+wool: _w
+stick: tô
+glow: eo
+powder: az
+eye: -
+bed: bê
+garrot: woa
+ingot: tê
+axe-b: +8
+sword: +4 +5
+ghelm: lm
+bow: bô
+anchor: aw
+bed-f: bê
+gpick: 8
+gapple: _a
+xbow: sb
+== no_no | amartema | https://docs.google.com/document/d/1TSMLAVwVmiauxrS6blgU5U33mhAbUYjN73yVz2Feenc/mobilebasic | A long-time favourite of top runners. Clean searches for every tool, but several are 3 letters long.
+fns: ål
+pick: nha
+bucket: bø
+axe: nø
+ingot-ow: rr
+bread: rø
+boat: bå
+bricks: he
+wool: _u
+stick: pi
+glow: es
+powder: lv
+eye: ye
+bed: n_
+garrot: lr
+ingot: nba
+axe-b: nø
+sword: nsv
+ghelm: lhj
+bow: ue
+anchor: iv
+bed-f: l_
+gpick: lha
+gapple: lep
+xbow: øs
+== nn_no | amartema | https://docs.google.com/document/d/1CmdQMTX1ZZ6RSRvqQdpFN9WMS9lrPQRo4p9en74BRsA/mobilebasic | Even cleaner than Bokmål if you use the right searches. The hard part is fitting them on your keyboard.
+fns: dj
+pick: rnha
+bucket: by
+axe: +8
+ingot-ow: ba
+bread: rø
+boat: bå
+bricks: he
+wool: _u
+stick: pi
+glow: lø
+powder: lv
+eye: nd
+bed: se
+garrot: lr
+ingot: nba
+axe-b: +8
+sword: nsv
+ghelm: lhj
+bow: oge
+anchor: ps
+bed-f: se
+gpick: lha
+gapple: lep
+xbow: øs
+== da_dk | astrid | https://docs.google.com/document/d/1wnhootiQbITFmi4QFf9nDYRB_I7Kyq-E6q9bZjTL6iU/mobilebasic | Easy to read for English speakers, with one search that finds beds and golden carrots together.
+fns: _o
+pick: nha
+bucket: pan
+axe: nø
+ingot-ow: rr
+bread: rø
+boat: bå
+bricks: he
+wool: _u
+stick: pi
+glow: es
+powder: z
+eye: je
+bed: n_
+garrot: _g
+ingot: rnb
+axe-b: nø
+sword: +4 nsv
+ghelm: dhj
+bow: bue
+anchor: no
+bed-f: l_
+gpick: dha
+gapple: gy
+xbow: øs
+== is_is | amartema | https://docs.google.com/document/d/1S9tkbiVpYkckg7AvmCTMNCkC-5VCdAMTDaKheOWI1hY/mobilebasic | Simple to learn. Few searches share letters, so you use Shift + Home almost every time.
+fns: _o
+pick: nha
+bucket: fat
+axe: nö
+ingot-ow: fu
+bread: bra
+boat: ib
+bricks: ja
+wool: _u
+stick: pr
+glow: ló
+powder: ad
+eye: aa
+bed: _r
+garrot: lr
+ingot: fu
+axe-b: nö
+sword: nsv
+ghelm: lhj
+bow: bo
+anchor: fg
+bed-f: _r
+gpick: lha
+gapple: lep
+xbow: sbo
+== ovd | amartema | https://docs.google.com/document/d/1iLcCT8YnTtwVxjL4GmlrfWTBH_SeWSPNFpBsObBMCh4/mobilebasic | The strongest tool searches of all, with iron and stone tools apart. Great on desert temple seeds.
+fns: äl
+pick: nak
+bucket: uka
+axe: nö eö
+ingot-ow: nta
+bread: rö
+boat: bå
+bricks: ig
+wool: _u
+stick: pi
+glow: gl
+powder: fl
+eye: og
+bed: nsa
+garrot: ų
+ingot: nta
+axe-b: nö eö
+sword: nsw esw
+ghelm: lj
+bow: ug
+anchor: vn
+bed-f: nsa
+gpick: lak
+gapple: ep
+xbow: mb
+== so_so | Springy | https://docs.google.com/document/d/1uoJ9PRSPQccdlrzP1Ni62fNNBeITc5lcBv1tK1RQSic/mobilebasic | Needs no special letters at all, and has short, clean tool searches. The words are hard to guess.
+fns: yo
+pick: urs
+bucket: ld
+axe: .1 gx
+ingot-ow: -g
+bread: kib
+boat: om
+bricks: na
+wool: og
+stick: oul
+glow: ne
+powder: bu
+eye: nd
+bed: ly
+garrot: ot
+ingot: -g
+axe-b: .1 gx
+sword: fto fta
+ghelm: yad_
+bow: ns
+anchor: b-
+bed-f: ly
+gpick: b_d
+gapple: tu
+xbow: sb
