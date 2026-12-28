@@ -20,6 +20,8 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `js/share.js` | Draws the share card as a 1200 by 630 picture |
 | `js/match-log.js` | Shows where time was lost in one match, from its full log |
 | `js/credits.js` | The Credits page. Add everyone whose work is used |
+| `js/account.js` | Discord sign-in, linking a player, and the account and privacy pages |
+| `functions/api/[[path]].js` | The server part: sign-in, verified marks and saved goals. The only code that runs on a server |
 | `js/api.js` | MCSR Ranked API calls, the saved searches and matches, and the request limit |
 | `js/ui.js` | Shared page parts: formatting, tooltip, charts |
 | `js/art.js` | Pixel art icons, drawn in code |
@@ -52,6 +54,20 @@ The code is on GitHub and Cloudflare Pages publishes it. Every push to the `main
 Only the files in that command go online, so `docs`, `tools` and this file stay off the site. If the site ever needs a new folder, add it there too. To undo a bad update, open the project's Deployments in Cloudflare and roll back to an older one.
 
 Secret keys belong in the project's settings on Cloudflare, never in these files.
+
+## Signing in with Discord
+
+Cloudflare runs everything in `functions/` as well. The sign-in needs three things in the Pages project's settings, once for Production and once for Preview:
+
+| Kind | Name | Value |
+|---|---|---|
+| D1 database binding | `DB` | `betteratranked` for Production, `betteratranked-test` for Preview |
+| Variable | `DISCORD_CLIENT_ID` | The application's Client ID |
+| Secret | `DISCORD_CLIENT_SECRET` | The application's Client Secret |
+
+The tables are made at the first sign-in. If anything is missing, the sign-in button stays hidden and the rest of the site works. Discord only sends people back to addresses listed under OAuth2 > Redirects: `https://betteratranked.pages.dev/api/callback`, and `https://discord-login.betteratranked.pages.dev/api/callback` for testing.
+
+A player is verified when MCSR Ranked's public profile shows the same Discord ID as the person signed in. If you save anything new about people, add it to the Privacy page in `js/account.js`.
 
 ## The request limit
 

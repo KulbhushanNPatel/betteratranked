@@ -40,6 +40,13 @@
     const [, page, rawName, rawTab, rawRival] = location.hash.split('/');
     const decode = (s) => { try { return decodeURIComponent(s || ''); } catch { return ''; } };
     const name = decode(rawName), tab = OLD_TABS[rawTab] || (TABS.some(([id]) => id === rawTab) ? rawTab : 'overview'), rival = decode(rawRival);
+    if (page !== 'account') Account.leave();
+    if (page === 'account' || page === 'privacy') {
+      ticket++; if (state && !state.ready) state = null;
+      document.title = `${page === 'account' ? 'Your account' : 'Privacy'} | ${NAME}`;
+      if (page === 'account') drawAccount(name); else main.replaceChildren(...Account.privacy());
+      showBudget(); return;
+    }
     if (page === 'credits') { ticket++; if (state && !state.ready) state = null; document.title = `Credits | ${NAME}`; main.replaceChildren(...Credits.page()); showBudget(); return; }
     if (page === 'guides') { ticket++; if (state && !state.ready) state = null; guidesPage(name); return; }
     if (page !== 'player' || !name) { ticket++; state = null; home(); return; }
@@ -51,6 +58,13 @@
     }
     Object.assign(filters, { seed: '', bastion: '', rank: null, division: null });
     load(name, tab, { rival });
+  }
+  function drawAccount(arg) {
+    if (!/^#\/account(\/|$)/.test(location.hash)) return;
+    const held = document.activeElement && document.activeElement.name;
+    main.replaceChildren(...Account.page(arg, recent()[0]));
+    const again = held && main.querySelector(`[name="${held}"]`);
+    if (again) again.focus(); else if (held && main.querySelector('.status')) main.focus();
   }
   function onSearch(e) {
     e.preventDefault();
@@ -106,6 +120,7 @@
       remember(user.nickname);
       Object.assign(state, { user, list, t, seasons, past: past.results, season: season || (list[0] && list[0].season) || seasons[0], depth: Api.read(depthKey(name)) || 50, details: new Map(), notice: problem });
       document.title = `${user.nickname} | ${NAME}`;
+      Account.verified(user.uuid).then((yes) => { if (yes && state && state.user && state.user.uuid === user.uuid && !state.verified) { state.verified = true; if (state.ready && /^#\/player\//.test(location.hash)) render(); } });
       await loadDetails(stale);
     } catch (e) {
       if (stale()) return;
@@ -200,7 +215,7 @@
     const elo = user.eloRate, steps = RANKS.flatMap((r) => r.steps);
     const next = elo == null ? null : steps.find((s) => s > elo), from = next == null ? 0 : [...steps].reverse().find((s) => s <= elo);
     return h('section', { class: 'glass head' }, logo(elo),
-      h('div', { class: 'who' }, h('h1', {}, user.nickname),
+      h('div', { class: 'who' }, h('h1', {}, user.nickname, state.verified && h('span', { class: 'verified', 'data-tip': 'This player signed in with the Discord account linked on MCSR Ranked.', tabindex: 0 }, '✓ Verified')),
         h('p', {}, elo == null ? 'Placement matches not finished' : `${Splits.rankLabel(elo)} · ${elo} Elo · #${user.eloRank == null ? '–' : user.eloRank.toLocaleString()}`),
         h('p', { class: 'muted small' }, `Updated ${ago(state.t)} `, h('button', { class: 'plain', onclick: () => load(state.name, state.tab, { force: true, rival: state.rivalName }) }, 'Refresh'))),
       grade().all && h('div', { class: 'head-grade' }, badge(grade().all.letter, 'big'), h('p', {}, h('span', { class: 'label' }, 'Performance'), h('span', { class: 'muted small' }, ofRank(grade().all)))),
@@ -286,7 +301,11 @@
   const isNow = () => !state.seasons.some((s) => s > state.season);
   const bookKey = () => `goals:${state.user.uuid}`;
   const book = () => (state.book = state.book || { done: [], earned: null, ...Api.read(bookKey()) });
-  const save = (change) => Api.write(bookKey(), Object.assign(book(), change));
+  // `at` is when the goal or a fix last changed, so the newest one wins when a signed-in player uses several devices.
+  const save = (change) => {
+    const mine = 'goal' in change || 'fix' in change || 'done' in change ? { at: Date.now() } : {};
+    Api.write(bookKey(), Object.assign(book(), change, mine)); Account.changed(state.user.uuid);
+  };
   const working = () => (book().fix && isNow() ? Goals.check(book().fix, rowsOf(state), state.list) : null);
   function feats() {
     const { user, list, past } = state, total = (k) => (user.total[k] && user.total[k].ranked) || 0, rows = rowsOf(state), { goal, done } = book(), fix = working(), all = grade().all;
@@ -584,4 +603,5 @@
   addEventListener('hashchange', () => { UI.hideTip(); const now = place(); if (now !== lastPlace) scrollTo(0, 0); lastPlace = now; route(); });
   setInterval(showBudget, 30e3);
   route();
+  Account.start({ draw: () => drawAccount(), book: (uuid) => { if (state && state.ready && state.user.uuid === uuid) { state.book = null; award(); if (/^#\/player\//.test(location.hash)) render(); } } });
 })();

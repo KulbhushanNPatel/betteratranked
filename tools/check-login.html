@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Checks the sign-in server code</title>
+<!-- Runs functions/api/[[path]].js in the browser with a pretend database, Discord and MCSR Ranked. Open it through tools\serve.ps1.
+     It checks the logic only. The SQL itself has to be checked on the preview site. -->
+<style>body{font:16px/1.5 system-ui;margin:2rem;background:#10131b;color:#eee}.bad{color:#ff9c9c}</style>
+<h1>Sign-in checks</h1><ul id="out"></ul>
+<script type="module">
+const out = document.getElementById('out'), results = []; window.results = results;
+const check = (name, ok, extra = '') => { results.push([name, !!ok]); const li = document.createElement('li'); li.textContent = `${ok ? 'OK' : 'FAILED'}: ${name} ${ok ? '' : extra}`; if (!ok) li.className = 'bad'; out.append(li); };
+
+// Browsers hide cookies from code, so requests and answers are replaced with simple stand-ins.
+class Heads { constructor(o = {}) { this.list = Object.entries(o); } get(k) { const f = this.list.find((e) => e[0].toLowerCase() === k.toLowerCase()); return f ? f[1] : null; } all(k) { return this.list.filter((e) => e[0].toLowerCase() === k.toLowerCase()).map((e) => e[1]); } append(k, v) { this.list.push([k, v]); } }
+window.Headers = Heads;
+window.Response = class { constructor(body, o = {}) { this.body = body; this.status = o.status || 200; this.headers = o.headers instanceof Heads ? o.headers : new Heads(o.headers); } json() { return JSON.parse(this.body); } };
+
+const db = { users: new Map(), sessions: new Map() };
+const run = (sql, v) => {
+  const U = db.users, S = db.sessions;
+  if (/^CREATE/.test(sql)) return;
+  if (/^INSERT INTO users/.test(sql)) { const u = U.get(v[0]); if (u) u.name = v[1]; else U.set(v[0], { id: v[0], name: v[1], created: v[2], player: null, player_name: null, verified: null, checked: null, book: null }); return; }
+  if (/^DELETE FROM sessions WHERE expires/.test(sql)) { for (const [k, s] of S) if (s.expires < v[0]) S.delete(k); return; }
+  if (/^INSERT INTO sessions/.test(sql)) return void S.set(v[0], { user: v[1], expires: v[2] });
+  if (/^SELECT users\.\*/.test(sql)) { const s = S.get(v[0]); return s && s.expires > v[1] ? { ...U.get(s.user) } : null; }
+  if (/SET checked/.test(sql)) return void (U.get(v[0]).checked = v[1]);
+  if (/SET player = /.test(sql)) { const u = U.get(v[0]); if (u.player !== v[1]) u.book = null; Object.assign(u, { player: v[1], player_name: v[2], verified: v[3] }); return; }
+  if (/SET verified = NULL/.test(sql)) { for (const u of U.values()) if (u.player === v[0] && u.id !== v[1]) u.verified = null; return; }
+  if (/^SELECT 1 AS yes/.test(sql)) return [...U.values()].some((u) => u.player === v[0] && u.verified != null) ? { yes: 1 } : null;
+  if (/SET book/.test(sql)) return void (U.get(v[0]).book = v[1]);
+  if (/^DELETE FROM sessions WHERE token/.test(sql)) return void S.delete(v[0]);
+  if (/^DELETE FROM sessions WHERE user/.test(sql)) { for (const [k, s] of S) if (s.user === v[0]) S.delete(k); return; }
+  if (/^DELETE FROM users/.test(sql)) return void U.delete(v[0]);
+  throw new Error('unknown SQL: ' + sql);
+};
+const prepare = (sql, v = []) => ({ bind: (...a) => prepare(sql, a), run: async () => run(sql, v), first: async () => run(sql, v) || null, go: () => run(sql, v) });
+const env = { DB: { prepare, batch: async (l) => l.map((s) => s.go()) }, DISCORD_CLIENT_ID: 'id', DISCORD_CLIENT_SECRET: 'top-secret' };
+
+let person = { id: '111', username: 'dev', global_name: 'Dev' }, discordDown = false; const A = 'a'.repeat(32), B = 'b'.repeat(32), revoked = [];
+const ranked = { Alice: { uuid: A, nickname: 'Alice', connections: { discord: { id: '111', name: 'dev' } } }, Bob: { uuid: B, nickname: 'Bob', connections: { discord: { id: '999', name: 'bob' } } } };
+const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+window.fetch = async (to, o = {}) => {
+  to = String(to);
+  if (to.endsWith('/oauth2/token')) return discordDown ? reply(400, {}) : reply(200, { access_token: 'tok' });
+  if (to.endsWith('/revoke')) { revoked.push(o.body.get('token')); return reply(200, {}); }
+  if (to.endsWith('/users/@me')) return reply(200, person);
+  const p = ranked[decodeURIComponent(to.split('/').pop())]; return p ? reply(200, { status: 'success', data: p }) : reply(404, { status: 'error' });
+};
+
+const { onRequest, merge, clean } = await import('../functions/api/%5B%5Bpath%5D%5D.js');
+const SITE = 'https://site.test';
+const call = (method, path, { cookie = '', body, origin = SITE, e = env } = {}) => onRequest({ env: e, request: { method, url: `${SITE}/api/${path}`, headers: new Heads({ Cookie: cookie, Origin: origin }), text: async () => (body === undefined ? '' : JSON.stringify(body)) } });
+const jar = (res, name) => (res.headers.all('Set-Cookie').find((c) => c.startsWith(name + '=')) || '').split(';')[0];
+async function signIn(back = '#/account') {
+  const a = await call('GET', 'login?back=' + encodeURIComponent(back)), state = new URL(a.headers.get('Location')).searchParams.get('state');
+  const b = await call('GET', `callback?code=x&state=${state}`, { cookie: jar(a, '__Host-state') }); return { a, b, cookie: jar(b, '__Host-session') };
+}
+
+check('off without settings', (await call('GET', 'me', { e: {} })).status === 503);
+check('nobody is signed in at first', (await call('GET', 'me')).json().user === null);
+const first = await signIn('#/player/Alice/goals'), ask = new URL(first.a.headers.get('Location'));
+check('asks Discord for identity only', ask.host === 'discord.com' && ask.searchParams.get('scope') === 'identify' && ask.searchParams.get('redirect_uri') === SITE + '/api/callback');
+check('the secret never reaches the browser', !ask.href.includes('top-secret'));
+check('goes back to where you were', first.b.headers.get('Location') === '/#/player/Alice/goals');
+const line = first.b.headers.all('Set-Cookie').find((c) => c.startsWith('__Host-session'));
+check('the cookie is locked down', /HttpOnly/.test(line) && /Secure/.test(line) && /SameSite=Lax/.test(line) && /Path=\//.test(line));
+check('the session is stored as a fingerprint', ![...db.sessions.keys()].some((k) => first.cookie.includes(k)));
+check('Discord access is cancelled', revoked[0] === 'tok');
+for (const bad of ['https://evil.test', '//evil.test', '#/x"><script>', 'javascript:alert(1)']) check('unsafe return address refused: ' + bad, (await signIn(bad)).b.headers.get('Location') === '/#/account');
+check('wrong state refused', (await call('GET', 'callback?code=x&state=nope', { cookie: jar(first.a, '__Host-state') })).headers.get('Location') === '/#/account/expired');
+check('missing state refused', (await call('GET', 'callback?code=x&state=')).headers.get('Location') === '/#/account/expired');
+discordDown = true; check('Discord failing is handled', (await signIn()).b.headers.get('Location') === '/#/account/failed'); discordDown = false;
+
+const me = first.cookie, unwait = () => db.users.forEach((u) => { u.checked = null; });
+check('signed in', (await call('GET', 'me', { cookie: me })).json().user.name === 'Dev');
+check('a made-up session is refused', (await call('GET', 'me', { cookie: '__Host-session=' + 'f'.repeat(64) })).json().user === null);
+check('changes from other sites refused', (await call('POST', 'link', { cookie: me, origin: 'https://evil.test', body: { name: 'Alice' } })).status === 403);
+check('changes need a sign-in', (await call('POST', 'link', { body: { name: 'Alice' } })).status === 401);
+check('odd names refused', (await call('POST', 'link', { cookie: me, body: { name: '../x' } })).status === 400);
+check('unknown player', (await call('POST', 'link', { cookie: me, body: { name: 'Nobody' } })).status === 404);
+check('checking too fast is slowed down', (await call('POST', 'link', { cookie: me, body: { name: 'Alice' } })).status === 429); unwait();
+let l = (await call('POST', 'link', { cookie: me, body: { name: 'Bob' } })).json(); check('someone else’s player is not verified', l.player.verified === false && l.why === 'other'); unwait();
+check('and shows no mark', (await call('GET', 'verified/' + B)).json().verified === false);
+l = (await call('POST', 'link', { cookie: me, body: { name: 'Alice' } })).json(); check('own player is verified', l.player.verified === true && l.why === null); unwait();
+check('the mark is public', (await call('GET', 'verified/' + A)).json().verified === true);
+ranked.Alice.connections = {}; l = (await call('POST', 'link', { cookie: me, body: { name: 'Alice' } })).json(); check('making Discord private keeps the mark', l.player.verified === true); unwait();
+person = { id: '222', username: 'other' }; const other = (await signIn()).cookie;
+l = (await call('POST', 'link', { cookie: other, body: { name: 'Alice' } })).json(); check('private Discord can’t be claimed', l.player.verified === false && l.why === 'private'); unwait();
+ranked.Alice.connections = { discord: { id: '222' } }; l = (await call('POST', 'link', { cookie: other, body: { name: 'Alice' } })).json(); unwait();
+check('the newest owner gets the mark, the old one loses it', l.player.verified && !(await call('GET', 'me', { cookie: me })).json().user.player.verified);
+
+const save = async (cookie, player, book) => (await call('POST', 'save', { cookie, body: { player, book } })), now = Date.now();
+check('can’t save for a player you didn’t link', (await save(me, B, {})).status === 409);
+let b = (await save(me, A, { goal: { elo: 900, from: 700 }, at: now - 5000, earned: { 'win-10': now - 100 }, best: 900000 })).json().book; check('goals are saved', b.goal.elo === 900 && b.best === 900000);
+b = (await save(me, A, {})).json().book; check('a new empty device gets them', b.goal.elo === 900 && b.earned['win-10']);
+b = (await save(me, A, { goal: { elo: 1200, from: 700 }, at: now - 9000, earned: { 'win-100': now }, best: 800000 })).json().book; check('an older goal doesn’t replace a newer one', b.goal.elo === 900); check('advancements add up', b.earned['win-10'] && b.earned['win-100'] && b.best === 800000);
+b = (await save(me, A, { goal: null, at: now })).json().book; check('clearing a goal carries over', b.goal === null && b.earned['win-10']);
+check('the two accounts don’t mix', !Object.keys((await save(other, A, {})).json().book.earned).length);
+check('huge saves refused', (await save(me, A, { x: 'y'.repeat(40000) })).status === 413);
+const junk = clean({ goal: 'x', fix: [1], done: 'no', earned: { '<img>': 1, ok: 'text', 'win-10': 5 }, best: -1, at: now * 2, extra: 1 }); check('junk is dropped', !junk.goal && !junk.done.length && Object.keys(junk.earned).join() === 'win-10' && !junk.best && junk.at <= Date.now() && !('extra' in junk));
+check('merging twice changes nothing', JSON.stringify(merge(b, b)) === JSON.stringify(b));
+
+await call('POST', 'logout', { cookie: me }); check('signing out ends the session', (await call('GET', 'me', { cookie: me })).json().user === null);
+await call('POST', 'forget', { cookie: other }); check('deleting removes everything', !db.users.has('222') && ![...db.sessions.values()].some((s) => s.user === '222') && db.users.has('111'));
+[...db.sessions.values()].forEach((s) => { s.expires = 1; }); person = { id: '111', username: 'dev' }; await signIn(); check('old sessions are cleaned up', [...db.sessions.values()].every((s) => s.expires > now));
+check('unknown addresses', (await call('POST', 'nothing', { cookie: me })).status === 404);
+window.finished = `${results.filter((r) => r[1]).length} of ${results.length} passed`; document.querySelector('h1').textContent = window.finished;
+</script>
