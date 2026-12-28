@@ -110,5 +110,19 @@
     for (const a of all) if (!earned[a.id] && a.now(data).done) { earned[a.id] = Date.now(); if (saved && known && known.includes(a.id)) fresh.push(a); }
     return { earned, fresh, known: all.map((a) => a.id) };
   }
-  window.Advancements = { ADVANCEMENTS, award };
+
+  // ---------- how rare ----------
+  // Named after the game's own item rarities. Some are known as a share of players, others only as how often they happen in a match
+  // (data/rarity.js, made by tools/build-rarity.ps1). A few can't be measured and show nothing.
+  const LEVELS = ['Common', 'Uncommon', 'Rare', 'Epic'], LIMITS = { players: [0.4, 0.15, 0.05], matches: [0.1, 0.03, 0.01] };
+  function rarity(id) {
+    const data = window.MCSR_RARITY; if (!data) return null;
+    const kind = id in data.players ? 'players' : id in data.matches ? 'matches' : null; if (!kind) return null;
+    const share = data[kind][id], at = LIMITS[kind].findIndex((l) => share >= l), level = at < 0 ? 3 : at;
+    // The sample is too small to tell very small numbers apart.
+    const least = kind === 'players' ? 0.01 : 0.002, times = Math.round(1 / Math.max(share, least));
+    const text = kind === 'players' ? (share < least ? 'Under 1% of players' : `${Math.round(share * 100)}% of players`) : share < least ? 'Under 1 in 500 matches' : times < 2 ? 'Most matches' : `1 in ${times > 20 ? Math.round(times / 5) * 5 : times} matches`;
+    return { level, name: LEVELS[level], text, share: kind === 'players' ? share : Math.min(1, share * 4) };
+  }
+  window.Advancements = { ADVANCEMENTS, award, rarity };
 })();

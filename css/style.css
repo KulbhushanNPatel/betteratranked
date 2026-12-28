@@ -20,7 +20,7 @@ html { color-scheme: dark; background: #2a231d; }
 body { position: relative; margin: 0; color: var(--ink); font: 1rem/1.5 var(--body); }
 body::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--wall) 0 0 / 128px; image-rendering: pixelated; }
 
-h1, h2, h3, dt, .brand, .btn, .tabs a, .xp-label, .hotbar, select, .field span, #tip, .badge, .eyebrow, .gain, .value, .form, .trend, .grid thead th, .card dd, .mini-facts dd, .chart text, .result, .recent > span, summary, .key, .level, .pin, .step, .guide-title, .topics a, .picks a, .verdict, .number, .todo, .cost, .losses strong, .slowest, footer nav, .feats strong, .toast strong { font-family: var(--pixel); font-weight: 400; }
+h1, h2, h3, dt, .brand, .btn, .tabs a, .xp-label, .hotbar, select, .field span, #tip, .badge, .eyebrow, .gain, .value, .form, .trend, .grid thead th, .card dd, .mini-facts dd, .chart text, .result, .recent > span, summary, .key, .level, .pin, .step, .guide-title, .topics a, .picks a, .verdict, .number, .todo, .cost, .losses strong, .slowest, footer nav, .feats strong, .toast strong, .rarity, .rarest strong { font-family: var(--pixel); font-weight: 400; }
 h1, h2, h3 { line-height: 1.05; margin: 0; text-wrap: balance; }
 h1 { font-size: 2.75rem; }
 h2 { font-size: 2rem; }
@@ -466,6 +466,17 @@ kbd.wide { font-size: 1.125rem; padding: 0 .6rem; }
 .feats .grade, .toast .grade { width: 44px; height: 44px; font-size: 2.375rem; }
 .number { font-size: 1.5rem; line-height: 1; }
 .tick { margin-left: .5rem; color: var(--good); }
+/* The game's own rarity colours. The word is always there too, so none depend on colour alone. */
+.feats .rarity, .rarity { margin: .2rem 0 0; font-size: 1.1875rem; line-height: 1.1; }
+.rarity span { margin-left: .5rem; color: var(--soft); font: .875rem/1.3 var(--body); }
+.r-1 { color: #ffff55; }
+.r-2 { color: #55ffff; }
+.r-3 { color: #ff9cff; }
+.rarest { display: grid; grid-template-columns: 45px minmax(0, 1fr); gap: .9rem; align-items: center; margin-top: 1rem; padding: .8rem 1rem; background: var(--row); border: 2px solid var(--line); }
+.rarest p { margin: 0; }
+.rarest strong { display: block; font-size: 1.75rem; line-height: 1.05; }
+.rarest .logo { width: 45px; height: 45px; margin: 0; }
+.rarest .grade { width: 44px; height: 44px; font-size: 2.375rem; }
 .feat-bar { height: 8px; margin-top: .4rem; background: #1d2b10; border: 1px solid #000; }
 .feat-bar span { display: block; height: 100%; background: var(--xp); }
 

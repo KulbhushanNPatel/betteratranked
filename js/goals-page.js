@@ -64,15 +64,23 @@
 
   // ---------- advancements ----------
   const picture = (i) => (i.logo != null ? logo(i.logo) : i.grade ? badge(i.grade) : i.stage != null ? icon(Art.stages[i.stage]) : h('span', { class: 'slot number', 'aria-hidden': 'true' }, i.text));
+  const rare = (id) => { const r = Advancements.rarity(id); return r && h('p', { class: `rarity r-${r.level}` }, r.name, h('span', {}, r.text)); };
+  // The rarest one the player has, for the top of the card. Things that go wrong don't count as a trophy.
+  const rarest = (all, earned) => all.filter((a) => earned[a.id] && !a.oops).map((a) => ({ a, r: Advancements.rarity(a.id) })).filter((x) => x.r && x.r.level > 0).sort((x, y) => y.r.level - x.r.level || x.r.share - y.r.share)[0];
   function advancementsCard({ data, earned }) {
-    const all = Advancements.ADVANCEMENTS.flatMap((g) => g.list), have = all.filter((a) => earned[a.id]).length;
+    const all = Advancements.ADVANCEMENTS.flatMap((g) => g.list), best = rarest(all, earned), have = all.filter((a) => earned[a.id]).length;
     return h('section', { class: 'glass', id: 'advancements' }, h('h2', {}, 'Advancements'), xpBar(have, all.length, `${have} of ${all.length} earned`),
+      best && h('div', { class: 'rarest' }, picture(best.a.icon), h('div', {}, h('p', { class: 'muted small' }, 'Your rarest'), h('strong', {}, best.a.name), rare(best.a.id))),
       Advancements.ADVANCEMENTS.map(({ group, list }) => h('details', { class: `feat-group ${list[0].oops ? 'oops' : ''}`, open: innerWidth > 640 }, h('summary', {}, group, h('span', {}, `${list.filter((a) => earned[a.id]).length} of ${list.length}`)), list[0].oops && h('p', {}, 'Nobody’s perfect. These are for when it goes wrong.'), h('ul', { class: 'feats' }, list.map((a) => {
         const got = !!earned[a.id], now = got ? null : a.now(data);
-        return h('li', { class: got ? 'got' : null }, picture(a.icon), h('div', {}, h('strong', {}, a.name, got && h('span', { class: 'tick' }, '✓', h('span', { class: 'hidden' }, ' Earned'))), h('p', {}, a.text),
+        return h('li', { class: got ? 'got' : null }, picture(a.icon), h('div', {}, h('strong', {}, a.name, got && h('span', { class: 'tick' }, '✓', h('span', { class: 'hidden' }, ' Earned'))), h('p', {}, a.text), rare(a.id),
           now && now.goal > 1 && h('div', { class: 'feat-bar', role: 'progressbar', 'aria-label': a.name, 'aria-valuemin': 0, 'aria-valuemax': now.goal, 'aria-valuenow': now.value }, h('span', { style: { width: (now.value / now.goal) * 100 + '%' } })), now && now.goal > 1 && h('p', { class: 'muted small' }, `${now.value} of ${now.goal}`), now && now.note && h('p', { class: 'muted small' }, now.note)));
       })))),
-      h('p', { class: 'muted small' }, 'Goals, fixes and advancements are saved in this browser only.'));
+      window.MCSR_RARITY && h('details', {}, h('summary', {}, 'Where the rarity comes from'),
+        h('p', {}, `“Of players” comes from the profiles of ${MCSR_RARITY.counts.players} active players from every rank, weighted by how many players each rank really has. They’re estimates, so a few percent either way is normal.`),
+        h('p', {}, `“1 in … matches” comes from ${MCSR_RARITY.counts.matches} sampled matches. It’s how often it happens to one player in one match, so if you play a lot, you’ll get most of these sooner or later.`),
+        h('p', {}, 'S and A grades are set by definition: the top 10% and top 30% of a rank. A few advancements show nothing, because they can’t be measured yet.')),
+      h('p', { class: 'muted small' }, 'Goals, fixes and advancements are saved in this browser, and in your account if you sign in.'));
   }
 
   // On the overview: the goal and the fix being worked on, or the goals to pick from.
@@ -93,7 +101,7 @@
   function next() {
     const a = queue.shift(); if (!a) { showing = false; return; }
     showing = true;
-    const box = h('div', { class: `toast ${a.oops ? 'oops' : ''}` }, picture(a.icon), h('div', {}, h('p', { class: 'eyebrow' }, a.oops ? 'Oops! Advancement made!' : 'Advancement made!'), h('strong', {}, a.name), h('p', { class: 'small' }, h('span', { class: 'name' }, a.player), ` · ${a.text}`)));
+    const box = h('div', { class: `toast ${a.oops ? 'oops' : ''}` }, picture(a.icon), h('div', {}, h('p', { class: 'eyebrow' }, a.oops ? 'Oops! Advancement made!' : 'Advancement made!'), h('strong', {}, a.name), h('p', { class: 'small' }, h('span', { class: 'name' }, a.player), ` · ${a.text}`), a.id && rare(a.id)));
     corner.replaceChildren(box);
     setTimeout(() => { box.remove(); next(); }, 6000);
   }

@@ -33,10 +33,13 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `images/ranks/` | The logo of every rank and division, cut from the sheet on mcsrranked.com |
 | `data/averages.js` | Sampled matches behind the rank times. Generated, don't edit |
 | `data/steps.js` | When each rank usually reaches the small steps, such as lava or the first blaze rod. Generated, don't edit |
+| `data/rarity.js` | How rare each advancement is. Generated, don't edit |
 | `data/crafts.js` | Search crafts in 8 languages. Generated, don't edit |
 | `tools/build-crafts.ps1` | Makes `data/crafts.js` from `crafts.txt`, testing each search with `crafts.cs`, which acts like the 1.16.1 recipe book |
 | `tools/build-averages.ps1` | Makes `data/averages.js` from random players' histories |
 | `tools/build-steps.ps1` | Makes `data/steps.js` from the matches `build-averages.ps1` downloaded. Run it after that one |
+| `tools/build-rarity.ps1` | Makes `data/rarity.js`: samples players from every rank (about 14 minutes), then `rarity.html` runs the site's own advancement code on them. Run it after adding advancements |
+| `tools/check-login.html` | Checks the sign-in server code with a pretend database, Discord and MCSR Ranked |
 | `tools/render-scenes.ps1` | Makes `images/scenes` and `images/guides`: cuts places out of local worlds (`world.cs`) and path traces them in the browser (`scenes.html`). Needs PrismLauncher with 1.16.1 |
 | `tools/builds.js` | Four scenes we designed ourselves (village, shipwreck, ruined portal, buried treasure), built in code for the scene renderer |
 | `tools/check-coach.html` | Tests the coach's predictions against real matches |
