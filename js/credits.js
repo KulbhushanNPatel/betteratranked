@@ -23,10 +23,15 @@
       ['Searchcraft Practice', 'By Mescht.', 'https://github.com/Mescht/Searchcraft-Practice'],
       ['Toolscreen', 'By jojoe77777.', 'https://github.com/jojoe77777/Toolscreen'],
     ]],
+    ['Player skins', 'blind', [
+      ['Mojang', 'The skins themselves, worn by their players.', 'https://www.minecraft.net/'],
+      ['PlayerDB', 'Finds a player’s skin when Mojang doesn’t answer us.', 'https://playerdb.co/'],
+      ['MC-Heads', 'The backup when neither answers.', 'https://mc-heads.net/'],
+    ]],
     ['Pictures and font', 'village', [
       ['Rexel Bartolome', 'The desert temple painting.'],
       ['Minecraft Wiki', 'The bastion pictures on the Bastions page.', 'https://minecraft.wiki/w/Bastion_Remnant'],
-      ['Mojang', 'Minecraft itself. We rendered the scenes and guide pictures from real 1.16.1 worlds with the game’s own textures. Player skins come from Mojang too.', 'https://www.minecraft.net/'],
+      ['Mojang', 'Minecraft itself. We rendered the scenes and guide pictures from real 1.16.1 worlds with the game’s own textures.', 'https://www.minecraft.net/'],
       ['Sarah Cadigan-Fried', 'Jersey 10, the pixel font.', 'https://fonts.google.com/specimen/Jersey+10'],
       ['Unknown artists', 'The village, shipwreck and buried treasure pictures on the seed cards. We’re still looking for who made them.'],
     ]],

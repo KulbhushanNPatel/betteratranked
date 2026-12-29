@@ -123,16 +123,23 @@ async function forget({ env, user }) {
 }
 
 // ---------- skins ----------
-// Mojang doesn't let a web page ask which skin a player wears, so this asks for it and passes the picture on. Nothing is saved about it.
+// A web page can't ask Mojang which skin a player wears, so this asks and passes the picture on. Nothing is saved about it.
+// Mojang often refuses requests from Cloudflare, so two public services are asked after it: PlayerDB, which gives Mojang's own
+// address for the skin, and MC-Heads, which gives the picture. Only the player's id is sent to them.
+const ask = (to, seconds) => fetch(to, { headers: { 'User-Agent': 'BetterAtRanked/1.0' }, cf: { cacheTtl: seconds, cacheEverything: true }, signal: AbortSignal.timeout(5000) }).catch(() => ({ ok: false, status: 0 }));
+const mojangSkin = (address) => { const id = /^https?:\/\/textures\.minecraft\.net\/texture\/([0-9a-f]{1,64})$/.exec(address || ''); return id && `https://textures.minecraft.net/texture/${id[1]}`; };
+const SKINS = {
+  async mojang(uuid) { const res = await ask(`https://sessionserver.mojang.com/session/minecraft/profile/${uuid}`, 3600); if (res.status !== 200) return null; const worn = ((await res.json()).properties || []).find((p) => p.name === 'textures'); return worn && mojangSkin(((JSON.parse(atob(worn.value)).textures || {}).SKIN || {}).url); },
+  async playerdb(uuid) { const res = await ask(`https://playerdb.co/api/player/minecraft/${uuid}`, 3600); if (res.status !== 200) return null; const { data } = await res.json(); return mojangSkin(data && data.player && data.player.skin_texture); },
+  async mcheads(uuid) { return `https://mc-heads.net/skin/${uuid}`; },
+};
 async function skin(uuid) {
   if (!/^[0-9a-f]{32}$/.test(uuid)) return problem(400, 'Not a player.');
-  const res = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${uuid}`, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
-  const profile = res.status === 200 ? await res.json().catch(() => null) : null, worn = profile && (profile.properties || []).find((p) => p.name === 'textures');
-  const address = worn && ((JSON.parse(atob(worn.value)).textures || {}).SKIN || {}).url, id = /^https?:\/\/textures\.minecraft\.net\/texture\/([0-9a-f]{1,64})$/.exec(address || '');
-  if (!id) return new Response(null, { status: 404, headers: { 'Cache-Control': 'public, max-age=600' } });
-  const image = await fetch(`https://textures.minecraft.net/texture/${id[1]}`, { cf: { cacheTtl: 604800, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
-  if (!image.ok) return new Response(null, { status: 502 });
-  return new Response(image.body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
+  for (const [from, find] of Object.entries(SKINS)) {
+    const address = await find(uuid).catch(() => null), image = address && (await ask(address, 86400));
+    if (image && image.ok) return new Response(image.body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'X-Skin-From': from } });
+  }
+  return new Response(null, { status: 404, headers: { 'Cache-Control': 'public, max-age=600' } });
 }
 
 const OPEN = { 'GET login': login, 'GET callback': callback };
