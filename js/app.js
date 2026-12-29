@@ -544,11 +544,11 @@
   function matches() {
     const items = matching(rowsOf(state), filters).map((row) => {
       const { match: m, foe, won, lost } = row, g = grades().match(row), e = eloAfter(m), slow = MatchLog.slowest(state.details.get(m.id)[state.user.uuid] || [], logInfo(row, row.rank)), word = won ? 'Won' : lost ? 'Lost' : 'Draw', body = h('div', { class: 'duel' });
-      return h('details', { class: 'match', ontoggle: (ev) => { if (ev.target.open && !body.firstChild) body.append(duel(row)); } },
-        h('summary', {}, h('span', { class: `thumb ${(m.seedType || '').toLowerCase()}`, style: { 'background-image': m.seedType ? scene(m.seedType) : 'none' } }), h('span', { class: `result ${word.toLowerCase()}` }, word), g ? badge(g.letter) : h('span', {}),
+      return h('details', { class: `match ${word.toLowerCase()}`, ontoggle: (ev) => { if (ev.target.open && !body.firstChild) body.append(duel(row)); } },
+        h('summary', {}, h('span', { class: `thumb ${(m.seedType || '').toLowerCase()}`, style: { 'background-image': m.seedType ? scene(m.seedType) : 'none' } }), h('span', { class: 'result' }, word), g ? badge(g.letter) : h('span', {}),
           h('span', { class: 'foe' }, foe ? foe.nickname : 'Unknown player', h('small', {}, `${title(m.seedType)}, ${title(m.bastionType)} bastion`)),
           h('span', { class: 'slowest' }, slow ? [h('small', {}, 'Lost most'), `${slow.name} `, h('span', { class: 'cost' }, `+${time(slow.lost)}`)] : [h('small', {}, 'Lost most'), 'Nothing big']),
-          h('span', { class: 'num' }, !won && !lost ? '' : m.forfeited ? 'Forfeit' : time(m.result.time)), h('span', { class: 'num extra' }, e ? (e.change >= 0 ? '+' : '−') + Math.abs(e.change) : ''), h('span', { class: 'num extra muted' }, day(m.date))), body);
+          h('span', { class: 'num outcome' }, !won && !lost ? '' : m.forfeited ? 'Forfeit' : time(m.result.time)), h('span', { class: 'num extra outcome' }, e ? (e.change >= 0 ? '+' : '−') + Math.abs(e.change) : ''), h('span', { class: 'num extra muted' }, day(m.date))), body);
     });
     return [filterBar(true), h('section', { class: 'glass' }, h('h2', {}, 'Your matches'), h('p', { class: 'muted' }, 'Open a match to see, step by step, where you lost time.'), items.length ? items : h('p', {}, 'No matches fit these filters.'))];
   }

@@ -292,8 +292,11 @@ summary { cursor: pointer; font-size: 1.25rem; }
 .foe { font-weight: 600; overflow-wrap: anywhere; }
 .foe small { display: block; font-weight: 400; color: var(--soft); }
 .result { font-size: 1.375rem; }
-.result.won { color: var(--good); }
-.result.lost { color: var(--bad); }
+.match { --outcome: #6cc4ff; }
+.match.won { --outcome: #6fe86f; }
+.match.lost { --outcome: #ff7070; }
+.result, .outcome { color: var(--outcome); }
+.outcome { font-weight: 600; }
 .slowest { font-size: 1.25rem; line-height: 1.1; }
 .slowest small { display: block; font: .875rem/1.4 var(--body); color: var(--soft); }
 .cost { color: var(--bad); }
