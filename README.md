@@ -21,9 +21,10 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `js/match-log.js` | Shows where time was lost in one match, from its full log |
 | `js/credits.js` | The Credits page. Add everyone whose work is used |
 | `js/account.js` | Discord sign-in, linking a player, and the account and privacy pages |
-| `functions/api/[[path]].js` | The server part: sign-in, verified marks and saved goals. The only code that runs on a server |
+| `functions/api/[[path]].js` | The server part: sign-in, verified marks, saved goals and player skins. The only code that runs on a server (`tools/serve.ps1` has its own copy of the skin part for testing) |
 | `js/api.js` | MCSR Ranked API calls, the saved searches and matches, and the request limit |
 | `js/ui.js` | Shared page parts: formatting, tooltip, charts |
+| `js/skin.js` | Players' heads in 3D, built from their skins |
 | `js/art.js` | Pixel art icons, drawn in code |
 | `js/app.js` | Pages |
 | `images/` | Seed and bastion pictures collected from the web |

@@ -214,9 +214,9 @@
   function playerHead(user) {
     const elo = user.eloRate, steps = RANKS.flatMap((r) => r.steps);
     const next = elo == null ? null : steps.find((s) => s > elo), from = next == null ? 0 : [...steps].reverse().find((s) => s <= elo);
-    return h('section', { class: 'glass head' }, logo(elo),
+    return h('section', { class: 'glass head' }, Skin.head(user.uuid, user.nickname, logo(elo)),
       h('div', { class: 'who' }, h('h1', {}, user.nickname, state.verified && h('span', { class: 'verified', 'data-tip': 'This player signed in with the Discord account linked on MCSR Ranked.', tabindex: 0 }, '✓ Verified')),
-        h('p', {}, elo == null ? 'Placement matches not finished' : `${Splits.rankLabel(elo)} · ${elo} Elo · #${user.eloRank == null ? '–' : user.eloRank.toLocaleString()}`),
+        h('p', { class: 'standing' }, elo != null && logo(elo), elo == null ? 'Placement matches not finished' : `${Splits.rankLabel(elo)} · ${elo} Elo · #${user.eloRank == null ? '–' : user.eloRank.toLocaleString()}`),
         h('p', { class: 'muted small' }, `Updated ${ago(state.t)} `, h('button', { class: 'plain', onclick: () => load(state.name, state.tab, { force: true, rival: state.rivalName }) }, 'Refresh'))),
       grade().all && h('div', { class: 'head-grade' }, badge(grade().all.letter, 'big'), h('p', {}, h('span', { class: 'label' }, 'Performance'), h('span', { class: 'muted small' }, ofRank(grade().all)))),
       next != null && xpBar(elo - from, next - from, `${next - elo} Elo to ${Splits.rankLabel(next)}`, logo(next)),
@@ -385,6 +385,29 @@
         h('p', {}, `Your overall grade compares your average with how much real players differ. In our ${SAMPLE.matches.toLocaleString()} sampled matches, when two players of the same rank met, the one with the better grade won about 7 times in 10.`)));
   }
 
+  // ---------- potential ----------
+  // Every split as fast as the player manages about 1 time in 10, added up. The single best split isn't used, because one lucky moment
+  // in each split adds up to a run nobody could play. On eight tested players this landed 2 to 23% under their real best time.
+  const GOOD_DAY = 0.1, ENOUGH = 10;
+  function potentialCard() {
+    const rows = rowsOf(state), best = (state.user.total.bestTime && state.user.total.bestTime.ranked) || null, more = Math.min(100, state.list.length) > state.details.size;
+    const splits = STAGES.map((stage, i) => { const t = history(rows, i).sort((a, b) => a - b); return { stage, i, n: t.length, good: Splits.quantile(t, GOOD_DAY), usual: Splits.quantile(t, 0.5) }; }), few = splits.filter((s) => s.n < ENOUGH);
+    const deeper = more && h('button', { type: 'button', name: 'potential-more', class: 'btn', onclick: () => setDepth(100) }, 'Read 100 matches');
+    if (few.length) return h('section', { class: 'glass' }, h('h2', {}, 'Potential'), h('p', {}, `Your best possible time, once you’ve been through every split ${ENOUGH} times. Still short: ${few.map((s) => `${s.stage.name} (${s.n})`).join(', ')}.`), deeper);
+    // Whole seconds, so the total and the difference always match the times shown.
+    const seconds = (ms) => Math.round(ms / 1000) * 1000, total = splits.reduce((a, s) => a + seconds(s.good), 0), gain = Math.max(...splits.map((s) => s.usual - s.good));
+    return h('section', { class: 'glass potential' },
+      h('div', { class: 'potential-main' }, h('h2', {}, 'Potential'), h('p', { class: 'amount' }, time(total)),
+        h('p', {}, best == null ? 'You haven’t finished a ranked run yet, so this is what to aim for.' : total < seconds(best) ? `That’s ${time(seconds(best) - total)} faster than your best ever, ${time(best)}.` : `Your best ever is ${time(best)}, so you’ve already had a run better than this.`),
+        h('p', { class: 'muted small' }, 'If every split went as well as your best 1 in 10.')),
+      h('ul', { class: 'potential-splits', 'aria-label': 'Potential for each split' }, splits.map((s) => h('li', { class: s.usual - s.good === gain ? 'most' : null }, icon(Art.stages[s.i], 'slot small'), h('span', {}, s.stage.name), h('strong', {}, time(s.good)), h('small', {}, `Usually ${time(s.usual)}`), s.usual - s.good === gain && h('em', {}, 'Most to gain')))),
+      h('details', {}, h('summary', {}, 'How this is worked out'),
+        h('p', {}, `For each split we take the time you beat about 1 time in 10, from the ${state.details.size} matches read in full, and add the seven together.`),
+        h('p', {}, 'We don’t add up your single best splits. Those are often luck, like a portal that opens right at the bastion, and together they make a time nobody could reach.'),
+        h('p', {}, 'It’s still a dream run: every split has to go well in the same match, and good seeds help. The more runs a split has, the better the number.')),
+      deeper);
+  }
+
   // ---------- overview ----------
   function overview() {
     const { user, list } = state, rows = rowsOf(state), s = (k) => (user.season[k] && user.season[k].ranked) || 0;
@@ -394,7 +417,7 @@
     const form = list.slice(0, 10).reverse().map((m) => (m.result.uuid == null ? 'D' : m.result.uuid === user.uuid ? 'W' : 'L'));
     const med = Splits.quantile([...enters].sort((a, b) => a - b), 0.5);
     const tile = (label, value, ...note) => h('div', { class: 'glass tile' }, h('dt', {}, label), h('dd', {}, h('span', { class: 'value' }, value), h('span', { class: 'note' }, note)));
-    return [oneThing(), isNow() && GoalPages.strip({ elo: user.eloRate, goal: book().goal, fix: working(), link: (tab) => link(state.name, tab), onGoal: (elo) => { setGoal(elo); changed('.goal-strip'); } }), gradeCard(),
+    return [oneThing(), isNow() && GoalPages.strip({ elo: user.eloRate, goal: book().goal, fix: working(), link: (tab) => link(state.name, tab), onGoal: (elo) => { setGoal(elo); changed('.goal-strip'); } }), gradeCard(), potentialCard(),
       h('dl', { class: 'tiles' },
         tile('Win rate', percent(wins + losses ? wins / (wins + losses) : null), `${wins} won, ${losses} lost`),
         tile('Nether enter', time(med), trendNote(enters)),
@@ -497,7 +520,7 @@
   }
 
   // ---------- versus ----------
-  const who = (user) => h('span', { class: 'name' }, user.nickname);
+  const who = (user) => h('span', { class: 'name with-head' }, Skin.head(user.uuid, user.nickname, '', 26), user.nickname);
   function versus() {
     const others = recent().filter((n) => n.toLowerCase() !== state.user.nickname.toLowerCase()).slice(0, 5);
     const form = h('section', { class: 'glass' }, h('h2', {}, 'Compare with another player'), h('form', { class: 'search', onsubmit: (e) => { e.preventDefault(); const name = new FormData(e.currentTarget).get('rival').trim(); if (name) location.hash = link(state.name, 'versus', name); } },

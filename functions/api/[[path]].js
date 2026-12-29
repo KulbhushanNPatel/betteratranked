@@ -122,10 +122,24 @@ async function forget({ env, user }) {
   return json({ ok: true }, 200, { 'Set-Cookie': cookie(SESSION, '', 0) });
 }
 
+// ---------- skins ----------
+// Mojang doesn't let a web page ask which skin a player wears, so this asks for it and passes the picture on. Nothing is saved about it.
+async function skin(uuid) {
+  if (!/^[0-9a-f]{32}$/.test(uuid)) return problem(400, 'Not a player.');
+  const res = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${uuid}`, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
+  const profile = res.status === 200 ? await res.json().catch(() => null) : null, worn = profile && (profile.properties || []).find((p) => p.name === 'textures');
+  const address = worn && ((JSON.parse(atob(worn.value)).textures || {}).SKIN || {}).url, id = /^https?:\/\/textures\.minecraft\.net\/texture\/([0-9a-f]{1,64})$/.exec(address || '');
+  if (!id) return new Response(null, { status: 404, headers: { 'Cache-Control': 'public, max-age=600' } });
+  const image = await fetch(`https://textures.minecraft.net/texture/${id[1]}`, { cf: { cacheTtl: 604800, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
+  if (!image.ok) return new Response(null, { status: 502 });
+  return new Response(image.body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 const OPEN = { 'GET login': login, 'GET callback': callback };
 const PRIVATE = { 'POST link': link, 'POST save': saveBook, 'POST logout': logout, 'POST forget': forget };
 export async function onRequest({ request, env }) {
   const url = new URL(request.url), path = url.pathname.replace(/^\/api\/?/, ''), key = `${request.method} ${path}`;
+  if (request.method === 'GET' && path.startsWith('skin/')) return skin(path.slice(5)).catch(() => new Response(null, { status: 502 }));
   if (!env.DB || !env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) return json({ off: true }, 503);
   try {
     if (OPEN[key]) return await OPEN[key]({ url, env, request });

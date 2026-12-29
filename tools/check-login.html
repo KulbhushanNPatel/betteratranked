@@ -38,8 +38,11 @@ const env = { DB: { prepare, batch: async (l) => l.map((s) => s.go()) }, DISCORD
 let person = { id: '111', username: 'dev', global_name: 'Dev' }, discordDown = false; const A = 'a'.repeat(32), B = 'b'.repeat(32), revoked = [];
 const ranked = { Alice: { uuid: A, nickname: 'Alice', connections: { discord: { id: '111', name: 'dev' } } }, Bob: { uuid: B, nickname: 'Bob', connections: { discord: { id: '999', name: 'bob' } } } };
 const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+const SKIN = 'https://textures.minecraft.net/texture/abc123', dress = { [A]: SKIN.replace('https', 'http'), [B]: 'https://evil.test/texture/abc123' }, asked = [];
 window.fetch = async (to, o = {}) => {
-  to = String(to);
+  to = String(to); asked.push(to);
+  if (to.startsWith('https://sessionserver.mojang.com/')) { const u = dress[to.split('/').pop()]; return u ? reply(200, { properties: [{ name: 'textures', value: btoa(JSON.stringify({ textures: { SKIN: { url: u } } })) }] }) : { ...reply(204), json: async () => { throw new Error('empty'); } }; }
+  if (to === SKIN) return { ok: true, status: 200, body: 'PNG' };
   if (to.endsWith('/oauth2/token')) return discordDown ? reply(400, {}) : reply(200, { access_token: 'tok' });
   if (to.endsWith('/revoke')) { revoked.push(o.body.get('token')); return reply(200, {}); }
   if (to.endsWith('/users/@me')) return reply(200, person);
@@ -102,6 +105,9 @@ check('merging twice changes nothing', JSON.stringify(merge(b, b)) === JSON.stri
 await call('POST', 'logout', { cookie: me }); check('signing out ends the session', (await call('GET', 'me', { cookie: me })).json().user === null);
 await call('POST', 'forget', { cookie: other }); check('deleting removes everything', !db.users.has('222') && ![...db.sessions.values()].some((s) => s.user === '222') && db.users.has('111'));
 [...db.sessions.values()].forEach((s) => { s.expires = 1; }); person = { id: '111', username: 'dev' }; await signIn(); check('old sessions are cleaned up', [...db.sessions.values()].every((s) => s.expires > now));
+let s = await call('GET', 'skin/' + A, { e: {} }); check('a skin is passed on, even without sign-in set up', s.status === 200 && s.body === 'PNG' && s.headers.get('Content-Type') === 'image/png');
+s = await call('GET', 'skin/' + B); check('a skin from anywhere but Mojang is refused', s.status === 404 && !asked.some((a) => a.includes('evil.test')));
+check('a player without a skin', (await call('GET', 'skin/' + 'c'.repeat(32))).status === 404); check('odd skin addresses refused', (await call('GET', 'skin/' + A + '%2F..')).status === 400);
 check('unknown addresses', (await call('POST', 'nothing', { cookie: me })).status === 404);
 window.finished = `${results.filter((r) => r[1]).length} of ${results.length} passed`; document.querySelector('h1').textContent = window.finished;
 </script>

@@ -319,6 +319,36 @@ summary { cursor: pointer; font-size: 1.25rem; }
 .steps .part th { padding-top: .8rem; background: none; }
 .steps td, .steps tbody th { padding-block: .3rem; }
 
+/* Minecraft heads. --size is the width of the head seen from the front. */
+.mc-head { display: inline-block; flex: none; width: var(--size); height: var(--size); margin: calc(var(--size) * .1) calc(var(--size) * .14); perspective: calc(var(--size) * 7); filter: drop-shadow(0 0 1px rgba(255, 255, 255, .8)); --yaw: -24deg; --pitch: -14deg; }
+.mc-head .turn, .mc-head .cube { position: absolute; inset: 0; transform-style: preserve-3d; }
+.mc-head .turn { transform: rotateX(var(--pitch)) rotateY(var(--yaw)); transition: transform .18s ease-out; }
+.mc-head .hat { transform: scale3d(1.125, 1.125, 1.125); }
+.mc-head .side { position: absolute; inset: 0; background-color: #4a5263; --half: calc(var(--size) / 2); }
+.mc-head .hat .side { background-color: transparent; }
+.mc-head.ready .side { background: var(--skin) calc(var(--x) * var(--size) * -1) calc(var(--y) * var(--size) * -1) / calc(var(--size) * 8) auto; image-rendering: pixelated; }
+.mc-head.bare .hat { display: none; }
+.mc-head .front { transform: translateZ(var(--half)); }
+.mc-head .back { transform: rotateY(180deg) translateZ(var(--half)); filter: brightness(.7); }
+.mc-head .right { transform: rotateY(-90deg) translateZ(var(--half)); filter: brightness(.72); }
+.mc-head .left { transform: rotateY(90deg) translateZ(var(--half)); filter: brightness(.72); }
+.mc-head .top { transform: rotateX(90deg) translateZ(var(--half)); filter: brightness(1.12); }
+.mc-head .bottom { transform: rotateX(-90deg) translateZ(var(--half)) scaleY(-1); filter: brightness(.55); }
+.standing .logo { margin: -6px .4rem -4px 0; }
+.head > .logo ~ .who .standing .logo { display: none; } /* no skin: the big logo is already there */
+.with-head { display: inline-flex !important; align-items: center; justify-content: flex-end; gap: .6rem; }
+
+/* potential */
+.potential { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 1rem 2rem; align-items: center; }
+.potential .amount { margin: .4rem 0; font-size: 4rem; }
+.potential p { margin: .2rem 0; }
+.potential-splits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.potential-splits li { display: grid; justify-items: center; align-content: start; gap: .3rem; padding: .6rem .25rem; text-align: center; font: 1.1875rem/1 var(--pixel); background: var(--row); }
+.potential-splits strong { font-size: 1.875rem; font-weight: 400; line-height: 1; }
+.potential-splits small { font: .8125rem/1.25 var(--body); color: var(--soft); }
+.potential-splits em { padding: .2rem .4rem; font-style: normal; font-size: 1.0625rem; color: #fff; background: #2f7031; }
+.potential > details, .potential > .btn { grid-column: 1 / -1; margin: 0; justify-self: start; }
+
 /* account */
 .btn[hidden] { display: none; }
 .btn:disabled { opacity: .6; cursor: default; }
@@ -531,7 +561,10 @@ kbd.wide { font-size: 1.125rem; padding: 0 .6rem; }
   .goal-head .logo { width: 45px; height: 45px; }
   .glass { padding: 1rem; }
   .bar .search { width: 100%; }
-  .grades { grid-template-columns: minmax(0, 1fr); }
+  .grades, .potential { grid-template-columns: minmax(0, 1fr); }
+  .potential-splits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .potential-splits li { padding-inline: .15rem; font-size: 1.0625rem; }
+  .potential-splits strong { font-size: 1.625rem; }
   .grade-splits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .grade-splits li { font-size: 1.0625rem; }
   .grade.huge { width: 76px; height: 76px; font-size: 4.25rem; }
