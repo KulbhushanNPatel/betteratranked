@@ -386,26 +386,24 @@
   }
 
   // ---------- potential ----------
-  // Every split as fast as the player manages about 1 time in 10, added up. The single best split isn't used, because one lucky moment
-  // in each split adds up to a run nobody could play. On eight tested players this landed 2 to 23% under their real best time.
-  const GOOD_DAY = 0.1, ENOUGH = 10;
+  // The sums are in js/goals.js. There is always a time once there are a few matches; splits with few runs are marked as estimates.
   function potentialCard() {
-    const rows = rowsOf(state), best = (state.user.total.bestTime && state.user.total.bestTime.ranked) || null, more = Math.min(100, state.list.length) > state.details.size;
-    const splits = STAGES.map((stage, i) => { const t = history(rows, i).sort((a, b) => a - b); return { stage, i, n: t.length, good: Splits.quantile(t, GOOD_DAY), usual: Splits.quantile(t, 0.5) }; }), few = splits.filter((s) => s.n < ENOUGH);
-    const deeper = more && h('button', { type: 'button', name: 'potential-more', class: 'btn', onclick: () => setDepth(100) }, 'Read 100 matches');
-    if (few.length) return h('section', { class: 'glass' }, h('h2', {}, 'Potential'), h('p', {}, `Your best possible time, once you’ve been through every split ${ENOUGH} times. Still short: ${few.map((s) => `${s.stage.name} (${s.n})`).join(', ')}.`), deeper);
-    // Whole seconds, so the total and the difference always match the times shown.
-    const seconds = (ms) => Math.round(ms / 1000) * 1000, total = splits.reduce((a, s) => a + seconds(s.good), 0), gain = Math.max(...splits.map((s) => s.usual - s.good));
+    const rows = rowsOf(state), best = (state.user.total.bestTime && state.user.total.bestTime.ranked) || null, more = Math.min(100, state.list.length) - state.details.size, own = ownRank() ?? 0, rankName = RANKS[own].name;
+    const p = rows.length >= 8 && Goals.potential(STAGES.map((_, i) => history(rows, i)), STAGES.map((_, i) => rankRuns(own).map((r) => r.splits[i]).filter((t) => t != null)));
+    if (!p) return h('section', { class: 'glass' }, h('h2', {}, 'Potential'), h('p', {}, 'Your best possible time shows here after 8 ranked matches.'));
+    const gain = Math.max(...p.splits.map((s) => s.usual - s.good)), top = p.splits.findIndex((s) => s.usual - s.good === gain), rough = p.splits.map((s, i) => ({ ...s, name: STAGES[i].name })).filter((s) => s.rough), record = best && Math.round(best / 1000) * 1000;
     return h('section', { class: 'glass potential' },
-      h('div', { class: 'potential-main' }, h('h2', {}, 'Potential'), h('p', { class: 'amount' }, time(total)),
-        h('p', {}, best == null ? 'You haven’t finished a ranked run yet, so this is what to aim for.' : total < seconds(best) ? `That’s ${time(seconds(best) - total)} faster than your best ever, ${time(best)}.` : `Your best ever is ${time(best)}, so you’ve already had a run better than this.`),
+      h('div', { class: 'potential-main' }, h('h2', {}, 'Potential'), h('p', { class: 'amount' }, `${p.rough ? '~' : ''}${time(p.total)}`),
+        h('p', {}, !record ? 'You haven’t finished a ranked run yet, so this is what to aim for.' : p.total < record ? `That’s ${p.rough ? 'about ' : ''}${time(record - p.total)} faster than your best ever, ${time(record)}.` : `Your best ever is ${time(record)}, so you’ve already had a run better than this.`),
         h('p', { class: 'muted small' }, 'If every split went as well as your best 1 in 10.')),
-      h('ul', { class: 'potential-splits', 'aria-label': 'Potential for each split' }, splits.map((s) => h('li', { class: s.usual - s.good === gain ? 'most' : null }, icon(Art.stages[s.i], 'slot small'), h('span', {}, s.stage.name), h('strong', {}, time(s.good)), h('small', {}, `Usually ${time(s.usual)}`), s.usual - s.good === gain && h('em', {}, 'Most to gain')))),
+      h('ul', { class: 'potential-splits', 'aria-label': 'Potential for each split' }, p.splits.map((s, i) => h('li', {}, icon(Art.stages[i], 'slot small'), h('span', {}, STAGES[i].name), h('strong', {}, `${s.rough ? '~' : ''}${time(s.good)}`), h('small', {}, `Usually ${time(s.usual)}`), i === top && h('em', {}, 'Most to gain'), s.rough && h('em', { class: 'rough' }, 'Estimate')))),
+      rough.length > 0 && h('p', { class: 'potential-note' }, `Estimated because you have few runs there: ${rough.map((s) => `${s.name} (${s.n})`).join(', ')}. `, more > 0 ? `Reading your last 100 matches makes it more exact, and uses about ${more} lookups, once.` : 'It gets more exact as you play.'),
+      rough.length > 0 && more > 0 && h('button', { type: 'button', name: 'potential-more', class: 'btn', onclick: () => setDepth(100) }, 'Read 100 matches'),
       h('details', {}, h('summary', {}, 'How this is worked out'),
         h('p', {}, `For each split we take the time you beat about 1 time in 10, from the ${state.details.size} matches read in full, and add the seven together.`),
+        h('p', {}, `A split with fewer than ${Goals.ENOUGH} runs is estimated: your usual time there, sped up as much as ${rankName} players speed up when it goes well.`),
         h('p', {}, 'We don’t add up your single best splits. Those are often luck, like a portal that opens right at the bastion, and together they make a time nobody could reach.'),
-        h('p', {}, 'It’s still a dream run: every split has to go well in the same match, and good seeds help. The more runs a split has, the better the number.')),
-      deeper);
+        h('p', {}, 'It’s still a dream run: every split has to go well in the same match, and good seeds help.')));
   }
 
   // ---------- overview ----------

@@ -73,5 +73,21 @@
     });
   }
 
-  window.Goals = { AIM, LEAST, measure, start, check, judge, choices, distance, gaps };
+  // ---------- potential ----------
+  // Every split as fast as the player manages about 1 time in 10, added up. The single best split isn't used, because one lucky moment
+  // in each split adds up to a run nobody could play. On eight tested players this landed 2 to 23% under their real best time.
+  // A split with fewer than 10 runs is estimated: the player's usual time, sped up as much as their rank speeds up on a good day.
+  // With fewer than 3 runs, it is their rank's own good time. mine and rank: lists of times for each split.
+  const GOOD_DAY = 0.1, ENOUGH = 10;
+  function potential(mine, rank) {
+    const sort = (l) => [...l].sort((a, b) => a - b), whole = (ms) => Math.round(ms / 1000) * 1000;
+    const splits = STAGES.map((_, i) => {
+      const t = sort(mine[i]), r = sort(rank[i]), n = t.length, theirs = r.length >= Splits.MIN_SAMPLES ? { good: Splits.quantile(r, GOOD_DAY), usual: Splits.quantile(r, 0.5) } : null, usual = n >= 3 ? Splits.quantile(t, 0.5) : theirs && theirs.usual;
+      if (n >= ENOUGH) return { n, good: whole(Splits.quantile(t, GOOD_DAY)), usual: whole(usual), rough: false };
+      return theirs && { n, good: whole(n >= 3 ? usual * (theirs.good / theirs.usual) : theirs.good), usual: whole(usual), rough: true };
+    });
+    return splits.every(Boolean) ? { splits, total: splits.reduce((a, s) => a + s.good, 0), rough: splits.some((s) => s.rough) } : null;
+  }
+
+  window.Goals = { potential, ENOUGH, AIM, LEAST, measure, start, check, judge, choices, distance, gaps };
 })();
