@@ -29,6 +29,8 @@
 
   // ---------- state ----------
   let state = null, ticket = 0;
+  // Reloading the page gets new matches for the first player shown, like the Refresh button.
+  let reloaded = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
   const filters = { seed: '', bastion: '', rank: null, division: null };
   const recent = () => Api.read('recent') || [];
   const remember = (name) => Api.write('recent', [name, ...recent().filter((n) => n.toLowerCase() !== name.toLowerCase())].slice(0, 8));
@@ -57,7 +59,7 @@
       return;
     }
     Object.assign(filters, { seed: '', bastion: '', rank: null, division: null });
-    load(name, tab, { rival });
+    load(name, tab, { rival, force: reloaded });
   }
   function drawAccount(arg) {
     if (!/^#\/account(\/|$)/.test(location.hash)) return;
@@ -110,18 +112,19 @@
 
   async function load(name, tab, { season, force, rival } = {}) {
     const mine = ++ticket, stale = () => mine !== ticket;
+    reloaded = false;
     state = { name, tab, ready: false, topic: tab === 'guides' ? rival || '' : '', rivalName: tab === 'versus' ? rival || '' : '' };
     document.title = `${name} | ${NAME}`;
     showLoading(0, 1, 'Looking up player');
     try {
-      const [data, past] = await Promise.all([Api.player(name, season, force), Api.seasons(name)]);
+      const [data, past] = await Promise.all([Api.player(name, season, force), Api.seasons(name, force)]);
       if (stale()) return;
       const { user, list, t, problem } = data, seasons = Object.keys(past.results).map(Number).sort((a, b) => b - a);
       remember(user.nickname);
       Object.assign(state, { user, list, t, seasons, past: past.results, season: season || (list[0] && list[0].season) || seasons[0], depth: Api.read(depthKey(name)) || 50, details: new Map(), notice: problem });
       document.title = `${user.nickname} | ${NAME}`;
       Account.verified(user.uuid).then((yes) => { if (yes && state && state.user && state.user.uuid === user.uuid && !state.verified) { state.verified = true; if (state.ready && /^#\/player\//.test(location.hash)) render(); } });
-      await loadDetails(stale);
+      await loadDetails(stale, force);
     } catch (e) {
       if (stale()) return;
       state = null;
@@ -132,13 +135,13 @@
       showBudget();
     }
   }
-  async function loadDetails(stale) {
+  async function loadDetails(stale, force) {
     state.ready = false;
     const { found, problem } = await Api.details(state.list.slice(0, state.depth), (d, t) => { if (!stale()) showLoading(d, t, `Reading match ${d} of ${t}`); }, stale);
     if (stale()) return;
     Object.assign(state, { details: found, notice: problem ? `Showing ${plural(found.size, 'match', 'matches')} for now. ${problem}` : state.notice, ready: true, coach: null, grade: null, fix: 0 });
     award();
-    if (state.tab === 'versus' && state.rivalName) await loadRival(); else { render(); GuidePages.reveal(state.topic); }
+    if (state.tab === 'versus' && state.rivalName) await loadRival(force); else { render(); GuidePages.reveal(state.topic); }
   }
   function setDepth(n) {
     state.depth = n; state.notice = null;
@@ -146,13 +149,13 @@
     const mine = ++ticket;
     return loadDetails(() => mine !== ticket);
   }
-  async function loadRival() {
+  async function loadRival(force) {
     const mine = ++ticket, stale = () => mine !== ticket, name = state.rivalName;
     state.rival = null; state.rivalError = null;
     showLoading(0, 1, 'Looking up player');
     try {
-      const data = await Api.player(name);
-      const [{ found }, record] = await Promise.all([Api.details(data.list.slice(0, 50), (d, t) => { if (!stale()) showLoading(d, t, `Reading match ${d} of ${t}`); }, stale), Api.versus(state.user.uuid, data.user.uuid)]);
+      const data = await Api.player(name, undefined, force);
+      const [{ found }, record] = await Promise.all([Api.details(data.list.slice(0, 50), (d, t) => { if (!stale()) showLoading(d, t, `Reading match ${d} of ${t}`); }, stale), Api.versus(state.user.uuid, data.user.uuid, force)]);
       if (stale()) return;
       state.rival = { ...data, details: found, record: record.results };
     } catch (e) {
@@ -217,7 +220,7 @@
     return h('section', { class: 'glass head' }, Skin.head(user.uuid, user.nickname, logo(elo)),
       h('div', { class: 'who' }, h('h1', {}, user.nickname, state.verified && h('span', { class: 'verified', 'data-tip': 'This player signed in with the Discord account linked on MCSR Ranked.', tabindex: 0 }, '✓ Verified')),
         h('p', { class: 'standing' }, elo != null && logo(elo), elo == null ? 'Placement matches not finished' : `${Splits.rankLabel(elo)} · ${elo} Elo · #${user.eloRank == null ? '–' : user.eloRank.toLocaleString()}`),
-        h('p', { class: 'muted small' }, `Updated ${ago(state.t)} `, h('button', { class: 'plain', onclick: () => load(state.name, state.tab, { force: true, rival: state.rivalName }) }, 'Refresh'))),
+        h('p', { class: 'muted small' }, `Updated ${ago(state.t)} `, h('button', { class: 'plain', onclick: () => load(state.name, state.tab, { season: isNow() ? undefined : state.season, force: true, rival: state.rivalName }) }, 'Refresh'))),
       grade().all && h('div', { class: 'head-grade' }, badge(grade().all.letter, 'big'), h('p', {}, h('span', { class: 'label' }, 'Performance'), h('span', { class: 'muted small' }, ofRank(grade().all)))),
       next != null && xpBar(elo - from, next - from, `${next - elo} Elo to ${Splits.rankLabel(next)}`, logo(next)),
       state.list.length > 0 && h('button', { type: 'button', name: 'share', class: 'btn', onclick: share }, 'Share'));

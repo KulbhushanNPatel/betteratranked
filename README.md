@@ -79,7 +79,7 @@ The MCSR Ranked API allows 500 requests per 10 minutes for each IP address. Visi
 
 - Finished matches never change, so each one is saved in the browser and only downloaded once.
 - The full log of a match is saved with it. Matches saved before this was added take one request when they are opened.
-- Player searches are saved for 10 minutes, season history for a day.
+- Player searches are saved for 10 minutes, season history for a day. The Refresh button and reloading the page skip both. The API also tells browsers to reuse answers for 4 hours, so requests are sent with `cache: 'no-cache'`.
 - The site counts its own requests and stops at 470, then shows what it has.
 
 If a shared server is ever added in front of the API, all visitors would share that server's one limit. It would need its own saved copy of matches, and probably an API key with a higher limit.

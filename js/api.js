@@ -46,7 +46,8 @@
     if (remaining() < 1) throw new ApiError('limit', `You’ve used this browser’s share of MCSR Ranked requests. More are available in ${minutes(waitFor(1))}. Players you’ve already looked up still open.`);
     write('requests', [...sent(), Date.now()]);
     let res;
-    try { res = await fetch(BASE + path, { signal: AbortSignal.timeout(20000) }); } catch {
+    // The API lets browsers reuse an answer for 4 hours, which would hide new matches, so always ask whether it changed.
+    try { res = await fetch(BASE + path, { cache: 'no-cache', signal: AbortSignal.timeout(20000) }); } catch {
       throw new ApiError('network', 'Could not reach MCSR Ranked. Check your connection and try again.');
     }
     if (res.status === 429) {
@@ -93,8 +94,8 @@
     prunePlayers();
     return out;
   }
-  const seasons = (name) => cached(`${SEASONS}${name.toLowerCase()}`, SEASONS_FRESH, false, async () => ({ results: (await get(`/users/${encodeURIComponent(name)}/seasons`)).seasonResults || {} }));
-  const versus = (a, b) => cached(`${VERSUS}${a}:${b}`, PLAYER_FRESH, false, async () => ({ results: (await get(`/users/${a}/versus/${b}`)).results }));
+  const seasons = (name, force) => cached(`${SEASONS}${name.toLowerCase()}`, SEASONS_FRESH, force, async () => ({ results: (await get(`/users/${encodeURIComponent(name)}/seasons`)).seasonResults || {} }));
+  const versus = (a, b, force) => cached(`${VERSUS}${a}:${b}`, PLAYER_FRESH, force, async () => ({ results: (await get(`/users/${a}/versus/${b}`)).results }));
 
   // One match with every small step: { uuid: log }. Matches read since this was added are saved with their log, older ones take 1 request.
   const saveLog = (full) => { const log = {}; for (const p of full.players) log[p.uuid] = Splits.fullLog(full, p.uuid); write(LOG + full.id, log); return log; };
