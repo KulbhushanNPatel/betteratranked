@@ -14,7 +14,7 @@
   const KELP = 'Find the ravine early: hitboxes on (F3 + B), entity distance 500%, render distance about 20, and look for floating kelp. Kelp further away only shows up when those chunks are loaded.';
   const BOAT = 'Look around while you’re still looting and mining wood. Only get in the boat once you know where you’re going.';
   const ROUTE = 'Pick your route by the ramparts you see, and by where the fortress is if you already know that.';
-  const TERRAIN = ['Remember where the Nether is open as you go through it, and travel there on your blind.', 'Buried? Work out the way back to open terrain first, instead of digging straight on.', 'Fully buried, with gold left from the bastion? Craft gold pickaxes. They clear netherrack almost instantly.'];
+  const TERRAIN = ['Remember where the Nether is open as you go through it, and travel there on your blind.', 'Buried? Work out the way back to open terrain first, instead of digging straight on.', 'Fully buried, with gold left from the bastion? Craft gold pickaxes. They mine netherrack instantly.'];
   const COUNT ='Count pearls, obsidian and string as they drop, and leave on the trade that completes them.';
   const PIERAY = 'Use pie-ray: lower your render distance until the spawner slice disappears, then raise it. Where it comes back is how many chunks away it is.';
   const OPEN = 'Go away from balconies and up plain stairs. The spawners are never in the part with a roof.';
@@ -65,8 +65,8 @@
       links: [['Fortress in 100 seconds', yt('5LuoaGFCoBU')], ['Blaze practice map', map('Mescht/Blaze-Practice')], ['The Fortress (official video)', yt('Ts2cRIz-MOc')]],
     },
     {
-      quicker: ['Shorten your trip to the stronghold', ['With 20 obsidian, measure an eye, go back through the Nether, and build a second portal at the spot Ninjabrain Bot gives, at about Y 35 to 45.', ...TERRAIN]],
-      sharp: ['Your blind is down to terrain', TERRAIN],
+      quicker: ['Shorten your trip to the stronghold', ['With 20 obsidian, measure an eye, go back through the Nether, and build a second portal at the spot Ninjabrain Bot gives, at Y 40 or lower. Y 35 is ideal.', ...TERRAIN]],
+      sharp: ['Your blind is down to terrain and clean measuring', [...TERRAIN, 'Stand still for a full second before you measure an eye, with hitboxes off and not on soul sand. A sloppy throw can cost minutes.', 'Top up your fire resistance in the portal on your way back in.', 'Stronghold under about 200 blocks away? Use a portal break.']],
       safer: ['Keep the run alive after the Nether', ['Low on health or food? Set a bed or anchor, drop into a hole and die on purpose. You come back full, with your items beside you.', 'Land falls with a boat: place it just before you hit the ground.', 'Missing an eye? With 11 you have enough 72% of the time, with 10 it’s 34%.']],
       links: [['Stronghold travel', wiki('Stronghold_travel')], ['Ninjabrain Bot (3 min)', yt('XmikooWmIAM')], ['Every hunger reset setup (3 min)', yt('sDBmRd5A1Tc')]],
     },

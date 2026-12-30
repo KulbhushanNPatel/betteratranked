@@ -306,7 +306,7 @@ Sources: [100-second version](https://www.youtube.com/watch?v=5LuoaGFCoBU) (k4yf
 
 ### 🟢 Travel back through the Nether
 - With 20 obsidian, measure, return, and build a second portal at the stronghold's Nether coordinates. Almost always fastest.
-- **Build the second portal at about Y 35 to 45.** Lower can land in a cave, higher on the surface. This is the opposite of the first portal.
+- **Build the second portal at Y 40 or lower, ideally Y 35.** Lower can land in a cave, higher on the surface. This is the opposite of the first portal.
 - Dig near 4, 4 in the chunk if you arrive from above, but not exactly on it: that is the middle of the staircase.
 - Source: [Stronghold travel](https://mcsr.miraheze.org/wiki/Stronghold_travel)
 
