@@ -87,9 +87,10 @@
   const leave = () => { note = typed = ''; sure = false; };
 
   const privacy = () => [
-    card(h('h1', {}, 'Privacy'), h('p', {}, 'Short version: you can use the whole site without an account, there are no ads or trackers, and you can delete your account data yourself at any time.')),
+    card(h('h1', {}, 'Privacy'), h('p', {}, 'Short version: you can use the whole site without an account, there are no ads or tracking cookies, and you can delete your account data yourself at any time.')),
     card(h('h2', {}, 'Without an account'), h('p', {}, 'Players you look up, their matches, your goals and advancements are kept in your own browser. Clearing your browser data removes them.'),
-      h('p', {}, 'Your browser asks MCSR Ranked for match data and Google for the pixel font, so those services see your IP address, like any site you visit. Cloudflare hosts this site and sees it too. Our server fetches player skins from Mojang, PlayerDB or MC-Heads, so those only see which player was looked up, not you.')),
+      h('p', {}, 'Your browser asks MCSR Ranked for match data and Google for the pixel font, so those services see your IP address, like any site you visit. Cloudflare hosts this site and sees it too. Our server fetches player skins from Mojang, PlayerDB or MC-Heads, so those only see which player was looked up, not you.'),
+      h('p', {}, 'Cloudflare Web Analytics counts visits, so we know how many people use the site. It uses no cookies. It sees the page address, the site you came from, your country, and your browser and device type.')),
     card(h('h2', {}, 'If you sign in with Discord'), h('p', {}, 'We save:'),
       h('ul', {}, h('li', {}, 'your Discord ID and display name'), h('li', {}, 'the Minecraft player you link, and when it was verified'), h('li', {}, 'that player’s goals, fixes and advancements'), h('li', {}, 'when you first signed in, and a sign-in that ends after 30 days')),
       h('p', {}, 'We never get your password, email, messages or servers. We use one cookie, to keep you signed in, and one more for a few minutes while you sign in.'),

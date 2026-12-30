@@ -55,5 +55,14 @@
   <script src="js/account.js"></script>
   <script src="data/averages.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    // Cloudflare Web Analytics counts visits without cookies. Only on the real site, so test copies don't count. The token is public.
+    if (location.hostname === 'betteratranked.pages.dev') {
+      const s = document.createElement('script');
+      s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+      s.dataset.cfBeacon = '{"token": "75b9d6fc64064c53af20aae65e690a5c"}';
+      document.body.append(s);
+    }
+  </script>
 </body>
 </html>
