@@ -9,7 +9,7 @@
   const KEYBINDS = [
     g('rebind-first', 1, 'What to rebind first', 'In this order, because each one pays off sooner than the next.', [
       'All 9 hotbar slots, on keys you reach without leaving WASD.',
-      'Off hand, on a side mouse button or a key by your thumb. You use it for looting, food and buckets.',
+      'Off hand, on a side mouse button or a key by your thumb. You use it to sort your hotbar.',
       'Open Chat. In the inventory, this key jumps to the recipe search. Put it on a side mouse button, Space or W.',
       'Home. Shift + Home selects your last search, so the next letter replaces it. The other side mouse button is a good place.',
       'Backspace, on A, E or Alt. You need it when two searches start with the same letter.',

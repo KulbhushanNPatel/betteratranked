@@ -25,7 +25,7 @@
       'Turn subtitles on. They tell you when lava, blazes or piglins are near.',
       'Set entity distance to 500% and brightness as high as it goes.',
       'Put all 9 hotbar slots on keys you can reach without letting go of W. Z, X, C, V, F and R are common picks.',
-      'Give the off hand a key you like. You’ll use it for food and buckets.',
+      'Give the off hand a key you like. You’ll use it to sort your hotbar.',
       'Save the same values in StandardSettings, because it resets your options for every new world.',
     ], [['More on settings (chapter 1)', ch(1)]]),
     g('the-route', 0, 'Know the whole route', 'Every run is the same six jobs. Learn what you need to leave each one with.', [
@@ -167,12 +167,12 @@
     g('portal-room-reset', 1, 'Get ready in the portal room', 'The End is easier on full health.', ['Do a hunger reset here if you’re low.', 'Put render distance and entity distance back up, and hitboxes on.', 'Sort beds, blocks, pearls and food before you fill the last frame.'], [['Death reset setups (3 min)', yt('sDBmRd5A1Tc')]]),
   ];
   const END = [
-    g('one-cycle', 0, 'One cycle', 'Kill her during a single landing.', ['One obsidian on the north or south side of the fountain, hitboxes on.', 'Wait far from the fountain, in line with north or south.', 'When she snaps round, run in and stand on the side her head swings to.', 'Set off a bed each time the small box in her head is over the pillow.', 'Five beds is a reliable number. Four is perfect play.'], [['One cycle in 100 seconds', yt('u9UVwwWxN_k')], ['How to One Cycle (5 min)', yt('JaVyuTyDxxs')]]),
+    g('one-cycle', 0, 'One cycle', 'Kill her during a single landing.', ['One obsidian on the north or south side of the fountain, hitboxes on.', 'Wait about 70 blocks from the fountain, in line with north or south.', 'When she snaps round, run in and stand on the side her head swings to.', 'Set off a bed each time the small box in her head is over the pillow.', 'Five beds is a reliable number. Four is perfect play.'], [['One cycle in 100 seconds', yt('u9UVwwWxN_k')], ['How to One Cycle (5 min)', yt('JaVyuTyDxxs')]]),
     g('bed-timing', 0, 'Fix your bed timing', 'Most failed one cycles are timing, not setup.', ['The explosion comes from the pillow, so watch that block and nothing else.', 'Too early: little damage, and she drops too low. Too late: she bounces up or breaks the bed.', 'The first bed sets the rhythm. Get that one right.', 'Don’t spam click.', 'If she survives, stay in the fountain and hit her head. Over 50 damage while she sits makes her leave, so save your biggest hit.'], [['Never fail a one cycle again (6 min)', yt('9HpFTWRUtxw')]]),
     g('endermen', 0, 'Leave endermen alone', 'One look can end the run.', ['Look about 20° up or 20° down, never straight ahead.', 'F5 lets you watch the dragon without looking at them.', 'If one is angry, trap it in a boat. Hit the boat to push it into them.'], [['The End (chapter 6)', ch(6)]]),
     g('halfbow', 1, 'Halfbow', 'Break crystals so she lands sooner.', ['With all crystals alive, she lands on 1 roll in 13. Each one you break helps, up to 1 in 3.', 'Pillar up by the fountain and shoot the 7 or 8 easy ones quickly.', 'Then get far away. The closer you are, the more often she attacks instead of landing.'], [['Automatt halfbow (video)', yt('WLopBQtv1Aw')], ['The End Fight, official video (6 min)', yt('_d6_XF6SFBk')]]),
     g('anchors', 1, 'Use respawn anchors', 'Glowstone and crying obsidian are extra beds.', ['Place an anchor where your obsidian would go, but only charge it when you’re ready.', 'Always have a blast-proof block between you and the explosion.'], [['Never fail a one cycle again (6 min)', yt('9HpFTWRUtxw')]]),
-    g('zero-cycle', 2, 'Zero cycle', 'No waiting. Kill her on the tower she flies to first.', ['She goes to a diagonal tower 7 times in 8, front or back.', 'You need full health, 2 or 3 pearls, blocks and at least 5 explosives.', 'Start with the front tower that has a medium height of 88. The same setup then works on most others.', 'Go up to Y 95 and build so the pillow is where she circles.'], [['Beginner zero cycle guide (17 min)', yt('7UYjN8-Knzo')], ['Every setup (chapter 6)', ch(6)]]),
+    g('zero-cycle', 2, 'Zero cycle', 'No waiting: you kill her on the tower she flies to first. It’s one of the hardest things in speedrunning, so get your one cycle reliable before you start.', ['She goes to a diagonal tower 7 times in 8, front or back.', 'You need full health, 2 or 3 pearls, blocks and at least 5 explosives.', 'Start with the front tower that has a medium height of 88. The same setup then works on most others.', 'Go up to Y 95 and build so the pillow is where she circles.'], [['Beginner zero cycle guide (17 min)', yt('7UYjN8-Knzo')], ['Every setup (chapter 6)', ch(6)]]),
     g('oneshot', 2, 'Oneshot', 'Finish her with a bow when you have no beds left.', ['You need an axe, a bow, arrows and a few blocks.', 'She has to land from the south.', 'Learn the setup on a one cycle map. It works even on half a heart.'], [['Oneshot tutorial (6 min)', yt('l92j7PMAKlA')]]),
   ];
 
@@ -270,12 +270,12 @@
   // The first guide to open for each split, by problem (losing runs there, or being slow there) and by level.
   const PICKS = [
     { safer: ['golem', 'bread', 'bread'], quicker: ['look-first', 'count-resources', 'find-ravine'] },
-    { safer: ['right-height', 'hoglins', 'hoglins'], quicker: ['e-ray', 'boat-crawling', 'speed-staircasing'] },
+    { safer: ['bread', 'bread', 'bread'], quicker: ['e-ray', 'boat-crawling', 'speed-staircasing'] },
     { safer: ['trading-hole', 'search-bastion', 'search-bastion'], quicker: ['trading-hole', 'search-bastion', 'craft-training'] },
     { safer: ['clear-spawner', 'wither-skeletons', 'wither-skeletons'], quicker: ['clear-spawner', 'spawnerless', 'pearl-hanging'] },
     { safer: ['measure-eyes', 'hunger-reset', 'hunger-reset'], quicker: ['second-portal', 'pearl-hanging', 'portal-break'] },
     { safer: ['read-layout', 'portal-room-reset', 'portal-room-reset'], quicker: ['read-layout', 'preemptive', 'preemptive'] },
-    { safer: ['bed-timing', 'portal-room-reset', 'oneshot'], quicker: ['one-cycle', 'halfbow', 'zero-cycle'] },
+    { safer: ['bed-timing', 'portal-room-reset', 'oneshot'], quicker: ['one-cycle', 'bed-timing', 'bed-timing'] },
   ];
   // Parts of the pages that aren't guides of their own but can be suggested and linked to.
   const PARTS = { bread: ['packing', 'How much bread to take'], wood: ['packing', 'How much wood to take'], blocks: ['packing', 'How many blocks to take'], distances: ['packing', 'How far everything is'],

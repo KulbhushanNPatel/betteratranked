@@ -3,7 +3,8 @@
 // Tips from strong players on the MCSR Ranked Discord: counting resources, finding the ravine early, not boating off without a direction,
 // render distance 20 for kelp, crafting and sorting practice, and planning the way to the fortress.
 //
-// Rules for a tip: it says something the player can do differently in the next match, and it has a source. No "practise more" or "play safe".
+// Rules for a tip: it says something the player can do differently in the next match, it has a source, and they have the items for it at that
+// point of the run (no pearls before the bastion). There is no fixed number of tips: one good one is better than three with padding.
 (function () {
   const yt = (id) => `https://www.youtube.com/watch?v=${id}`;
   const wiki = (page) => `https://mcsr.miraheze.org/wiki/${page}`;
@@ -19,25 +20,25 @@
   const HANG = 'Hang a pearl to your exit while you wait for the last rod: drop render distance to 2 before it lands, and raise it when you want to leave.';
   const TREES ='Got TNT? One blast between two trees gives you logs and dirt.';
 
-  // Indexed like Splits.STAGES. For each problem a heading and three steps:
+  // Indexed like Splits.STAGES. For each problem a heading and one to three steps:
   //   quicker: clearly slower than the next rank. sharp: close to it, so what's left is mechanics and decisions. safer: runs end here.
-  //   slow: some runs take far longer than the rest. parts: time lost before one step of the split, by the code of that step in Splits.LOG_TYPES.
+  //   top: one more tip for Diamond and up, with topLinks. slow: some runs take far longer than the rest. parts: time lost before one step of the split, by the code of that step in Splits.LOG_TYPES.
   const SPLITS = [
     {
       quicker: ['Stop wandering in the Overworld', ['Press F5 as you spawn and note trees, water and lava. Pick your portal spot before you loot.', 'Count as you go. 7 iron makes the pickaxe, bucket and flint and steel, and about 10 logs last the whole run. Leave when you have them.', 'Learn one portal until you can build it without thinking: the lava pool first, then the L shape in a magma ravine.']],
       sharp: ['Your Overworld is down to mechanics', ['Count your iron and logs before you open the table, then craft everything in one go.', 'Train crafting speed and fast looting on a map. Both come back in every split.', TREES]],
-      safer: ['Save your slow starts', ['Only reset a run that’s really stuck. After a reset you win about {reset} of matches, even if your opponent hasn’t reached the bastion.', 'Every Ranked seed has a sure source of iron: the golem, the ship, the temple or the buried chest. Go back for it instead of resetting.', 'Set your spawn on a village bed. Then a death costs you seconds and not the run.']],
+      safer: ['Save your slow starts', ['Press F5 as you spawn and look around once: the structure, trees, water and lava.', 'Only reset a run that’s really stuck. After a reset you win about {reset} of matches, even if your opponent hasn’t reached the bastion.']],
       parts: {
         14: ['Get your tools faster', ['Count before you craft: 7 iron and about 10 logs is all you need. Stop looting when you have them.', 'Use fast looting and search crafting, and train both on a practice map.', TREES]],
         15: ['Know where your lava is', ['Note every lava pool you see while you loot. Three are always near a village or temple.', KELP, BOAT]],
-        0: ['Build your portal faster', ['Learn the 2×1 magma portal once the L shape is easy. It fits more ravines.', 'Light it with wood instead of looking for flint: planks in front, lava beside them, difficulty on Hard while you wait.', 'Drill the same build on a portal map until your hands know it.']],
+        0: ['Build your portal faster', ['Learn the 2×1 magma portal once the L shape is easy. It fits more ravines.', 'Light it with wood instead of looking for flint: planks in front, lava beside them, difficulty on Hard while you wait.']],
       },
       links: [CRAFTING, PORTAL, ['Magma portals (13 min)', yt('FD798osoq0o')], ['Portals (official video)', yt('WEfSS2JTR80')]],
     },
     {
-      quicker: ['Go straight to the bastion', ['Use E-ray: field of view 30, entity distance 500%, and turn slowly. The first number after “E:” jumps to about 35 to 70 when you face the bastion.', 'No jump? Head for 0, 0. The bastion is always within 14 chunks of it.', 'Stay high on the way. Most routes start at the top of the bastion.']],
-      sharp: ['Your trip to the bastion is down to movement', ['Boat crawl through walls, so you only mine half as much.', 'Climb and cross at the same time with speed staircasing.', 'Turn 3 spare gold ingots into a pickaxe when there’s a wall of netherrack in the way.']],
-      safer: ['Stop losing runs on the way to the bastion', ['Keep a boat in your hotbar. In lava, place it, get in and step out on land.', 'Scare hoglins off with warped fungus or a respawn anchor. The anchor doesn’t need a charge.', 'Eat before a chain of pearls. Every pearl costs you 2½ hearts.']],
+      quicker: ['Go straight to the bastion', ['Use E-ray: field of view 30, entity distance 500%, and turn slowly. The first number after “E:” jumps to about 35 to 70 when you face the bastion.', 'No jump? Head for 0, 0. The bastion is always within 14 chunks of it.']],
+      sharp: ['Your trip to the bastion is down to movement', ['Boat crawl through walls, so you only mine half as much.', 'Climb and cross at the same time with speed staircasing.']],
+      safer: ['Stop losing runs on the way to the bastion', ['Keep eating on the way, so you arrive at the bastion with full health.', 'Fell in lava? Place your boat, get in, and step out on land.']],
       links: [['Bastion in 100 seconds', yt('M-sffdCnv-4')], ['Movement guide', yt('BvNihmsvKWQ')], ['Boat crawling (3 min)', yt('G2AeBEDznUw')]],
     },
     {
@@ -45,8 +46,8 @@
       sharp: ['Your bastions are down to decisions', ['Look for the fortress while you’re still high up, and plan your way there while the piglins trade.', COUNT, 'Craft in one go before you leave: beds, golden carrots, ingots, then tools.']],
       safer: ['Stop dying in the bastion', ['Breaking gold or a chest angers every piglin within 16 blocks of you, gold armour or not. Lead them away or step back first.', 'Angry piglins chase you for 30 seconds. Get out of sight and wait it out instead of fighting.', 'Trade from a hole with a block over your head, and throw the gold out.']],
       parts: {
-        20: ['Get into the bastion faster', ['Pick your route while you’re still outside. The number of ramparts and chests already tells you the type.', 'The rampart chests always hold at least 5 obsidian and 3 iron somewhere, so they’re worth starting with.', 'Use fast looting: a chest should take about a second.']],
-        21: ['Start your trades earlier', ['Lead the piglins down to the gold, dig in there, and keep mining while they trade.', 'Leave the backup gold alone unless your trades come up short.', 'Know what you’re waiting for. Eight gold blocks always give 3 pearl trades and at least 6 obsidian.']],
+        20: ['Get into the bastion faster', ['Pick your route while you’re still outside. The number of ramparts and chests already tells you the type.', 'Use fast looting: a chest should take about a second.']],
+        21: ['Start your trades earlier', ['Lead the piglins down to the gold, dig in there, and keep mining while they trade.', 'Know what you’re waiting for. Eight gold blocks always give 3 pearl trades and at least 6 obsidian.']],
         2: ['Leave the bastion sooner', ['Look for the fortress while you’re still high up, before you go down to trade.', COUNT, 'Craft in one go: beds, golden carrots, ingots, then tools. The order keeps your inventory clear.']],
       },
       links: [['Bastion practice map', map('LlamaPag/bastion')], CRAFTING, ['Bastion tips (25 min)', yt('eUydRTXQ6tQ')]],
@@ -54,7 +55,7 @@
     {
       quicker: ['Get to the spawner faster', [PIERAY, OPEN, 'Put out every fire before you wait. In one test a single fire cut the free space around the spawner from 49% to 11%.']],
       sharp: ['Your fortresses are down to overlap', ['Clear the spawner with one or two beds. It saves about 20 seconds a run.', 'Craft beds, eyes and a boat while the spawner recharges. With 20 obsidian, build your exit portal there too.', HANG]],
-      safer: ['Stop dying in the fortress', ['Drink fire resistance before you reach the spawner, not once you’re burning.', 'Pillar up 3 against wither skeletons and knock them off the edge. In a corridor, block it at one height: they’re too tall to pass.', 'No potion? Fight from behind cover and step out only between volleys.']],
+      safer: ['Stop dying in the fortress', ['Drink fire resistance before you reach the spawner, not once you’re burning.', 'Pillar up 3 against wither skeletons and knock them off the edge. In a corridor, block it at one height: they’re too tall to pass.']],
       parts: {
         24: ['Get your first blaze rod sooner', [PIERAY, OPEN, STRAYS]],
         3: ['Get out of the fortress faster', ['Leave with 6 rods, or 7 to be safe. Clear the spawner with one or two beds, so more blazes spawn each time.', STRAYS, HANG]],
@@ -69,16 +70,18 @@
     },
     {
       quicker: ['Read the stronghold instead of searching it', ['Use preemptive from the start room: render distance 8, entity distance 50%, field of view 30. Turn slowly, and a big pie chart spike is the portal room.', 'The portal room is at least 6 rooms in. After 8 or 9, try another branch.', 'Its door is always an iron grate, so skip every room without one.']],
-      sharp: ['Your strongholds are down to reading spikes', ['No spike from the start room? Cross a chunk border and look again.', 'Spikes look different on every computer, so learn yours on the preemptive map.', 'Sort beds, blocks and pearls before you fill the last frame.']],
-      safer: ['Arrive in the portal room ready', ['Low on health or food? Do a hunger reset in the portal room.', 'Put render distance and entity distance back up, and hitboxes on.', 'Sort beds, blocks, pearls and food before you fill the last frame.']],
+      sharp: ['Your strongholds are down to reading spikes', ['No spike from the start room? Cross a chunk border and look again.', 'Spikes look different on every computer, so learn yours on the preemptive map.']],
+      safer: ['Arrive in the portal room ready', ['Low on health or food? Do a hunger reset in the portal room.', 'Sort beds, blocks, pearls and food before you fill the last frame.']],
       links: [['Preemptive in 3 minutes', yt('LtouvpxyDGY')], ['The Stronghold (official video)', yt('iI8bntMXJzE')], ['Stronghold layouts', wiki('Stronghold')]],
     },
     {
-      quicker: ['Kill the dragon in one landing', ['Wait far from the fountain, in line with its north or south side. The closer you are, the more often she attacks instead of landing.', 'Set off each bed when the small box in her head is over the pillow. Five beds is a reliable number.', 'Break the 7 or 8 easy crystals while you wait. Each one makes her land sooner.']],
-      sharp: ['Stop waiting for the dragon to land', ['Learn zero cycles. She flies to a diagonal tower first 7 times in 8.', 'Start with the front tower of height 88. The same setup then works on most others.', 'Sort your inventory for it before you jump in. There’s a map just for that.']],
+      quicker: ['Kill the dragon in one landing', ['Stand about 70 blocks from the fountain while you wait. If you’re close, she attacks instead of landing.', 'Set off each bed when the small box in her head is over the pillow. Five beds is a reliable number.']],
+      sharp: ['Tighten your one cycle', ['Stand about 70 blocks from the fountain while you wait. If you’re close, she attacks instead of landing.', 'Get the first bed exactly right. It sets the rhythm for the rest.']],
       safer: ['Stop losing finished runs in the End', ['Do a hunger reset in the portal room, so you start with full health and food.', 'Look about 20° up or down, never level, so you don’t anger endermen. Trap an angry one in a boat.', 'Always have a blast-proof block between you and the explosion.']],
-      slow: ['Most failed one cycles are timing. The explosion comes from the pillow, so watch only that block.', 'If she survives, stay in the fountain and hit her head. Save your biggest hit for last.', 'Waiting too long for her to land? Break the easy crystals first, or learn zero cycles.'],
-      links: [['Never fail a one cycle again (6 min)', yt('9HpFTWRUtxw')], ['Beginner zero cycle guide (17 min)', yt('7UYjN8-Knzo')], ['Zero and one cycle map', map('Mescht/Zero-Practice')], SORTING],
+      slow: ['Stand about 70 blocks from the fountain while you wait. If you’re close, she attacks instead of landing.', 'Most failed one cycles are timing. The explosion comes from the pillow, so watch only that block.', 'If she survives, stay in the fountain and hit her head. Save your biggest hit for last.'],
+      top: 'Zero cycles are the next step, so you don’t wait for her to land. They’re one of the hardest things in speedrunning, and even the best players miss them sometimes. Learn them on a map first.',
+      topLinks: [['Beginner zero cycle guide (17 min)', yt('7UYjN8-Knzo')], SORTING],
+      links: [['Never fail a one cycle again (6 min)', yt('9HpFTWRUtxw')], ['One cycle practice map', map('ryguy2k4/ryguy2k4endpractice')]],
     },
   ];
 

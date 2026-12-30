@@ -307,6 +307,7 @@
     let guide = info.links, picture = PICTURES[s], [heading, steps] = info[faster && close ? 'sharp' : idea.focus];
     if (mine.failRate > goal.failRate && (!faster || mine.failRate - goal.failRate >= 0.05)) facts.push(`You died, reset or gave up in ${Math.round(mine.failRate * mine.visits)} of ${plural(mine.visits, 'visit')} here (${percent(mine.failRate)}). For ${rankName} it’s ${percent(goal.failRate)}.`);
     if (gap > 500) facts.push(`You take ${time(mine.median)} when you get through. ${rankName} takes ${time(goal.median)}.`);
+    if (faster && info.top && (ownRank() ?? 0) >= 4) { steps = [...steps, info.top]; guide = [...guide, ...info.topLinks]; }
     if (near.worst) {
       const { type } = near.worst, name = title(type), better = near.types.filter((x) => x.lost <= -1000).map((x) => title(x.type));
       facts.push(`${name} costs you the most: ${time(near.worst.mine)}, while other ${near.label} players take ${time(near.worst.peers)}.${better.length ? ` You’re faster than them in ${better.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''}`);
@@ -321,7 +322,7 @@
     }
     if (near.slow) {
       facts.push(`${near.slow.n} of your ${near.n} ${SLOW[s]} took over ${time(near.slow.limit)}. The rest usually take ${time(near.slow.usual)}.`);
-      if (faster && !near.worst) { heading = `Fix your slow ${SLOW[s]}`; if (info.slow) steps = info.slow; }
+      if (faster && !near.worst) { heading = `Fix your slow ${SLOW[s]}`; if (info.slow) steps = (ownRank() ?? 0) >= 4 && info.top ? [...info.slow, info.top] : info.slow; }
     }
     if (where) {
       facts.push(`Most of it goes between ${where.from} and ${where.to}: usually ${time(where.lost)} more than ${rankName}.`);
