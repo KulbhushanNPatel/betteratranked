@@ -436,7 +436,7 @@
         h('p', {}, 'Every match is compared with players of the division you were in when you played it, such as Iron II or Gold I. So a grade never drops because you ranked up, and it says how well you play for your Elo, not how high your Elo is.'),
         h('ul', { class: 'grade-key' }, [['S', 'top 10%'], ['A', 'next 20%'], ['B', 'middle 40%'], ['C', 'next 20%'], ['D', 'bottom 10%']].map(([l, t]) => h('li', {}, badge(l, 'small'), t))),
         h('p', {}, 'In a match, each split scores the share of your division’s times it beats. A split where you reset, forfeited or ended the run scores nothing. The average of your splits is then ranked against other matches in that division. Winning isn’t counted, so you can lose with an S.'),
-        h('p', {}, `Your overall grade compares your average with how much real players differ. In our ${SAMPLE.matches.toLocaleString()} sampled matches, when two players of the same division met, the one with the better grade won about 7 times in 10.`)));
+        h('p', {}, `Your overall grade compares your average with how much real players differ. In our ${SAMPLE.matches.toLocaleString()} sampled matches, when two players of the same division met, the one with the better grade won about 8 times in 10.`)));
   }
 
   // ---------- potential ----------
