@@ -40,7 +40,7 @@
   // ctx: { fix: result of Goals.check, eloChange (null when unknown), onStop, onAgo(n), agos: [n], link(tab) }
   function workCard(ctx) {
     const { fix } = ctx, card = (...kids) => h('section', { class: 'glass', id: 'work' }, kids);
-    if (!fix) return card(h('h2', {}, 'Did it work?'), h('p', {}, 'Pick a fix on the overview and press “Work on this”. After 20 matches you’ll see here if it paid off.'), h('p', {}, h('a', { class: 'btn', href: ctx.link('overview') }, 'Pick a fix')));
+    if (!fix) return card(h('h2', {}, 'Did it work?'), h('p', {}, 'Pick a fix on the Improve page and press “Work on this”. After 20 matches you’ll see here if it paid off.'), h('p', {}, h('a', { class: 'btn', href: ctx.link('overview') }, 'Pick a fix')));
     const early = fix.verdict === 'early', [title, text, tone] = VERDICTS[fix.verdict] || [], rate = (m) => (m.visits ? m.fails / m.visits : null), median = (m) => Splits.quantile([...m.times].sort((a, b) => a - b), 0.5);
     const what = fix.kind === 'forfeit' ? 'Matches you gave up' : `Runs that ended in ${fix.stage === 6 ? 'the End' : 'this split'}`;
     // Coloured only when the answer is clear, so a small difference doesn't look like news.

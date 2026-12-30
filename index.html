@@ -16,24 +16,15 @@
   <header class="bar">
     <a class="brand" href="#/"><img src="images/logo/logo.png" alt="BetterAtRanked" width="755" height="283"></a>
     <a id="me" class="me" hidden></a>
-    <button id="menu-open" class="btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
-    <nav id="menu" aria-label="Main">
-      <div id="groups" class="groups"></div>
-      <div class="drop" id="find">
-        <button type="button" class="hot" aria-expanded="false" aria-controls="find-panel" aria-label="Search"></button>
-        <div class="panel" id="find-panel">
-          <form id="top-search" role="search">
-            <label for="top-name">Look up a player</label>
-            <div class="search">
-              <input id="top-name" name="name" type="text" placeholder="Minecraft username" autocomplete="off" spellcheck="false" maxlength="40" required>
-              <button class="btn go" type="submit">Look up</button>
-            </div>
-          </form>
-          <div id="find-recent"></div>
-        </div>
-      </div>
-      <a class="btn" id="account-link" href="#/account" hidden>Sign in</a>
-    </nav>
+    <nav id="tabs" class="tabs" aria-label="Main"></nav>
+    <form id="top-search" class="find" role="search">
+      <button type="submit" aria-label="Search"></button>
+      <label class="hidden" for="top-name">Minecraft username</label>
+      <input id="top-name" name="name" type="text" placeholder="Search a player" autocomplete="off" spellcheck="false" maxlength="40" required>
+      <kbd aria-hidden="true">/</kbd>
+      <div id="suggest" class="suggest" hidden></div>
+    </form>
+    <a class="btn" id="account-link" href="#/account" hidden>Sign in</a>
   </header>
   <main id="main" tabindex="-1"></main>
   <footer>
@@ -55,7 +46,7 @@
   <script src="js/library.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/skin.js"></script>
-  <script src="js/menu.js"></script>
+  <script src="js/header.js"></script>
   <script src="js/network.js"></script>
   <script src="js/guide-pages.js"></script>
   <script src="js/goals.js"></script>

@@ -27,7 +27,7 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `js/api.js` | MCSR Ranked API calls, the saved searches and matches, and the request limit |
 | `js/ui.js` | Shared page parts: formatting, tooltip, charts |
 | `js/skin.js` | Players' heads in 3D, built from their skins, and the flat face in the header |
-| `js/menu.js` | The header that stays on screen, with the player and the menus. Add new pages to its list |
+| `js/header.js` | The header that stays on screen: the player, the tabs and the search bar |
 | `js/network.js` | The player network: finds how two players are linked, and draws the chain |
 | `js/art.js` | Pixel art icons, drawn in code |
 | `js/app.js` | Pages |

@@ -94,6 +94,8 @@
     prunePlayers();
     return out;
   }
+  // What is saved about a player looked up before, however old, for the list under the search bar.
+  const known = (name) => { const saved = read(`${PLAYER}${name.toLowerCase()}:`); return saved && saved.user ? { uuid: saved.user.uuid, elo: saved.user.eloRate } : {}; };
   const seasons = (name, force) => cached(`${SEASONS}${name.toLowerCase()}`, SEASONS_FRESH, force, async () => ({ results: (await get(`/users/${encodeURIComponent(name)}/seasons`)).seasonResults || {} }));
   const versus = (a, b, force) => cached(`${VERSUS}${a}:${b}`, PLAYER_FRESH, force, async () => ({ results: (await get(`/users/${a}/versus/${b}`)).results }));
 
@@ -142,5 +144,5 @@
     return { found, problem };
   }
 
-  window.Api = { player, seasons, versus, opponents, forgetOpponents, leaders, details, log, savedLog, savedMatches, remaining, waitFor, minutes, read, write, LIMIT };
+  window.Api = { player, known, seasons, versus, opponents, forgetOpponents, leaders, details, log, savedLog, savedMatches, remaining, waitFor, minutes, read, write, LIMIT };
 })();
