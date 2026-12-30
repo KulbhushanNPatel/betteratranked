@@ -65,7 +65,7 @@
       links: [['Fortress in 100 seconds', yt('5LuoaGFCoBU')], ['Blaze practice map', map('Mescht/Blaze-Practice')], ['The Fortress (official video)', yt('Ts2cRIz-MOc')]],
     },
     {
-      quicker: ['Shorten your trip to the stronghold', ['With 20 obsidian, measure an eye, go back through the Nether, and build a second portal at the spot Ninjabrain Bot gives, at Y 40 or lower. Y 35 is ideal.', ...TERRAIN]],
+      quicker: ['Shorten your trip to the stronghold', ['Only 10 to 19 obsidian from the bastion? Leave through your home portal, the one you came in by, and keep the obsidian for the second portal.', 'Build the second portal at Y 40 or lower. Y 35 is ideal.', ...TERRAIN]],
       sharp: ['Your blind is down to terrain and clean measuring', [...TERRAIN, 'Stand still for a full second before you measure an eye, with hitboxes off and not on soul sand. A sloppy throw can cost minutes.', 'Top up your fire resistance in the portal on your way back in.', 'Stronghold under about 200 blocks away? Use a portal break.']],
       safer: ['Keep the run alive after the Nether', ['Low on health or food? Set a bed or anchor, drop into a hole and die on purpose. You come back full, with your items beside you.', 'Land falls with a boat: place it just before you hit the ground.', 'Missing an eye? With 11 you have enough 72% of the time, with 10 it’s 34%.']],
       links: [['Stronghold travel', wiki('Stronghold_travel')], ['Ninjabrain Bot (3 min)', yt('XmikooWmIAM')], ['Every hunger reset setup (3 min)', yt('sDBmRd5A1Tc')]],

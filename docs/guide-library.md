@@ -294,6 +294,7 @@ Sources: [100-second version](https://www.youtube.com/watch?v=5LuoaGFCoBU) (k4yf
 ## 5. Blind
 
 ### 🟢 Leave from a good spot
+- Not shown on the site any more (31 December 2026): you do not know the direction yet, so walking to a better spot can cost time. With 10 to 19 obsidian, leave through the home portal instead.
 - The first ring is 1,280 to 2,816 blocks out, which is 160 to 352 in the Nether. Aim for the middle.
 - Build at Y 48 or higher and Ranked puts the first portal on the surface.
 
