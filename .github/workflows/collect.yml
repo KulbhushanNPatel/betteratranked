@@ -1,0 +1,59 @@
+# Collects matches every night, keeps them on the branch "matches", and updates the rank times on the site when enough is new.
+name: Collect matches
+on:
+  schedule:
+    - cron: '17 5 * * *' # 05:17 UTC, when few people play
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How many minutes to collect (up to 300)
+        default: '55'
+permissions:
+  contents: write
+concurrency: collect-matches
+jobs:
+  collect:
+    if: github.repository == 'KulbhushanNPatel/betteratranked' # not on copies of the project
+    runs-on: windows-latest
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: powershell
+    env:
+      MINUTES: ${{ inputs.minutes || '55' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Open the match store
+        run: |
+          git config user.name 'Kulbhushan Patel'
+          git config user.email 'kulbhushanpatel9@gmail.com'
+          if (git ls-remote --heads origin matches) {
+            git fetch -q --depth 1 origin matches:matches
+            git worktree add store matches
+          } else { git worktree add --orphan -b matches store }
+      - name: Collect and build
+        run: .\tools\collect.ps1 -Store store -Minutes ([math]::Min(300, [double]$env:MINUTES))
+      - name: Save the matches
+        run: |
+          cd store
+          git add -A
+          git diff --cached --quiet
+          if ($LASTEXITCODE) {
+            git commit -q -m '[CF-Pages-Skip] Add matches'
+            git push origin matches
+            exit $LASTEXITCODE
+          }
+          exit 0
+      - name: Update the site
+        run: |
+          git add data
+          git diff --cached --quiet
+          if ($LASTEXITCODE) {
+            git commit -q -m 'Update rank times'
+            git pull -q --rebase origin main
+            git push origin main
+            exit $LASTEXITCODE
+          }
+          exit 0

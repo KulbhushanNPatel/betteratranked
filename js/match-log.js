@@ -11,7 +11,7 @@
   const NAMES = ['Entered the Nether', 'Reached the bastion', 'Reached the fortress', 'Left the Nether for the blind', 'Reached the stronghold', 'Entered the End', 'Killed the dragon', 'Reset', 'Died', 'Gave up', 'Finished',
     'Got a crafting table', 'Got cobblestone', 'Got iron', 'Got an iron pickaxe', 'Filled a lava bucket', 'Got obsidian', 'Got iron armour', 'Got a diamond', 'Ate something', 'Opened a bastion chest', 'Got crying obsidian',
     'Distracted a piglin with gold', 'Killed a mob', 'Got a blaze rod', 'Slept in a bed', 'Died, back at the spawn point', 'Disconnected', 'Hit something with an arrow', 'Made a stone pickaxe', 'Charged a respawn anchor', 'Fired a crossbow'];
-  // Steps that most runs have, by split. Must match tools/build-steps.ps1.
+  // Steps that most runs have, by split. Must match tools/collect.ps1.
   const JUDGED = { 0: [14, 15], 2: [20, 21], 3: [24] };
   const STARTS = ['start', 'Nether', 'bastion', 'fortress', 'blind', 'stronghold', 'the End', 'dragon'];
   const SHORT = { 14: 'iron pickaxe', 15: 'lava', 20: 'first chest', 21: 'crying obsidian', 24: 'blaze rod' };

@@ -41,8 +41,8 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `data/rarity.js` | How rare each advancement is. Generated, don't edit |
 | `data/crafts.js` | Search crafts in 8 languages. Generated, don't edit |
 | `tools/build-crafts.ps1` | Makes `data/crafts.js` from `crafts.txt`, testing each search with `crafts.cs`, which acts like the 1.16.1 recipe book |
-| `tools/build-averages.ps1` | Makes `data/averages.js` from random players' histories |
-| `tools/build-steps.ps1` | Makes `data/steps.js` from the matches `build-averages.ps1` downloaded. Run it after that one |
+| `tools/collect.ps1` | Collects matches and makes `data/averages.js` and `data/steps.js` from them. GitHub runs it every night |
+| `tools/download-matches.ps1` | Downloads a few hundred matches for `build-rarity.ps1` |
 | `tools/build-rarity.ps1` | Makes `data/rarity.js`: samples players from every rank (about 14 minutes), then `rarity.html` runs the site's own advancement code on them. Run it after adding advancements |
 | `tools/check-login.html` | Checks the sign-in server code with a pretend database, Discord and MCSR Ranked |
 | `tools/render-scenes.ps1` | Makes `images/scenes` and `images/guides`: cuts places out of local worlds (`world.cs`) and path traces them in the browser (`scenes.html`). Needs PrismLauncher with 1.16.1 |
@@ -103,12 +103,15 @@ The text is in `js/library.js`, in our own words. Sources and open questions are
 
 ## Updating the rank times
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\build-averages.ps1
-```
+GitHub does this by itself (`.github/workflows/collect.yml`). Every night at 05:17 UTC it collects matches for 55 minutes:
 
-It takes about 15 minutes because requests are spaced out (40 a minute).
-Downloaded matches are kept in the temp folder, so each run adds to the last one until that folder is cleared.
+- It uses at most 35 requests a minute, 70% of what the MCSR Ranked API allows, and stops when the API says it is too much. Visitors have their own limits, so they notice nothing.
+- It asks for the divisions with the fewest runs first, and leaves a division alone once it has 1,500 runs in a season.
+- All matches are kept on the branch `matches`, without names. Visitors download a sample of about 250 runs for each division.
+- The site changes when there are 10% more matches than last time. That commit goes straight to `main`, so **pull before you start working**.
+- A new season takes over once every rank has enough runs. Until then the site shows the season before.
+
+To collect more at once, open Actions > Collect matches > Run workflow on GitHub and pick up to 300 minutes. GitHub pauses the schedule when nothing in the project changes for 60 days, and one click there turns it on again.
 
 ## Licence
 
@@ -130,5 +133,4 @@ Not an official Minecraft product. Not approved by or associated with Mojang or 
 
 ## Later
 
-- Scheduled, slow background updates of the rank times
 - Live matches on the home page

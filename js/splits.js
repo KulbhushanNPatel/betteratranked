@@ -1,7 +1,7 @@
 // Turns match events into split times. The same code reads your matches and the rank samples,
 // so both sides of every comparison are measured identically.
 (function () {
-  // Codes must match tools/build-averages.ps1. 10 = finished the match.
+  // tools/collect.ps1 reads this list and LOG_TYPES from here. 10 = finished the match.
   const EVENT_CODES = {
     'story.enter_the_nether': 0,
     'nether.find_bastion': 1,

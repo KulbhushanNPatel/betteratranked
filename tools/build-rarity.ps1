@@ -1,7 +1,7 @@
 # Works out how rare each advancement is and writes ..\data\rarity.js.
 #   powershell -ExecutionPolicy Bypass -File tools\build-rarity.ps1
 #   ... -BuildOnly   uses the players already downloaded
-# 1. Picks players from every rank out of the matches that build-averages.ps1 downloaded, and reads their profile, last 100 matches and
+# 1. Picks players from every rank out of the matches that download-matches.ps1 downloaded, and reads their profile, last 100 matches and
 #    past seasons. That is 3 requests each, spaced out to stay well under the API limit (500 per 10 minutes).
 # 2. Serves tools\rarity.html, which runs the site's own advancement code on them. Open http://localhost:8092 and it saves the result.
 param([int]$PerRank = 30, [int]$RequestsPerMinute = 40, [int]$Port = 8092, [string]$Raw = "$env:TEMP\betterranked-raw", [switch]$BuildOnly)

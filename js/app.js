@@ -495,7 +495,7 @@
         h('p', {}, 'The order uses a score out of 100. Up to 70 points come from time (your biggest gap scores 70, unless every gap is under a minute) and up to 30 from failing more often than the rank you picked.'),
         h('p', {}, 'Fail rate is how often you die, reset or forfeit during that split. Times only count runs that got through it, so read the two together.'),
         h('p', {}, `Splits with fewer than ${MIN_SAMPLES} runs on either side aren’t scored. If you reach the fortress before the bastion, the three Nether splits are skipped for that run.`),
-        h('p', {}, `Rank times come from ${SAMPLE.matches.toLocaleString()} matches by randomly picked players and their opponents in season ${SAMPLE.season}, grouped by Elo at the time of each match. One division has about a third of its rank’s matches, so pick the whole rank for steadier times, or if a filter leaves too little data.`)));
+        h('p', {}, `Rank times come from ${SAMPLE.matches.toLocaleString()} matches${SAMPLE.all > SAMPLE.matches ? `, picked from ${SAMPLE.all.toLocaleString()} we collected,` : ''} by randomly picked players and their opponents in season ${SAMPLE.season}, grouped by Elo at the time of each match. One division has about a third of its rank’s matches, so pick the whole rank for steadier times, or if a filter leaves too little data.`)));
   }
 
   // ---------- seeds and bastions ----------
