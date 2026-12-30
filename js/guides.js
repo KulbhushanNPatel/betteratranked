@@ -13,7 +13,8 @@
   const CRAFTING = ['Crafting practice map', map('Semperzz/Crafting-Practice-v2')], SORTING = ['Sorting practice map', map('Semperzz/Zero-Sorting-Practice')], PORTAL = ['Portal practice map', map('Mescht/Portal-Practice')];
   const KELP = 'Find the ravine early: hitboxes on (F3 + B), entity distance 500%, render distance about 20, and look for floating kelp. Kelp further away only shows up when those chunks are loaded.';
   const BOAT = 'Look around while you’re still looting and mining wood. Only get in the boat once you know where you’re going.';
-  const COUNT = 'Count pearls, obsidian and string as they drop, and leave on the trade that completes them.';
+  const ROUTE = 'Pick your route by the ramparts you see, and by where the fortress is if you already know that.';
+  const COUNT ='Count pearls, obsidian and string as they drop, and leave on the trade that completes them.';
   const PIERAY = 'Use pie-ray: lower your render distance until the spawner slice disappears, then raise it. Where it comes back is how many chunks away it is.';
   const OPEN = 'Go away from balconies and up plain stairs. The spawners are never in the part with a roof.';
   const STRAYS = 'Kill stray blazes too. At render distance 5, mobs spawn closer to you.';
@@ -22,7 +23,7 @@
 
   // Indexed like Splits.STAGES. For each problem a heading and one to three steps:
   //   quicker: clearly slower than the next rank. sharp: close to it, so what's left is mechanics and decisions. safer: runs end here.
-  //   top: one more tip for Diamond and up, with topLinks. slow: some runs take far longer than the rest. parts: time lost before one step of the split, by the code of that step in Splits.LOG_TYPES.
+  //   top: one more tip, first for Emerald and then for Diamond and up, with topLinks. slow: some runs take far longer than the rest. parts: time lost before one step of the split, by the code of that step in Splits.LOG_TYPES.
   const SPLITS = [
     {
       quicker: ['Stop wandering in the Overworld', ['Press F5 as you spawn and note trees, water and lava. Pick your portal spot before you loot.', 'Count as you go. 7 iron makes the pickaxe, bucket and flint and steel, and about 10 logs last the whole run. Leave when you have them.', 'Learn one portal until you can build it without thinking: the lava pool first, then the L shape in a magma ravine.']],
@@ -36,17 +37,17 @@
       links: [CRAFTING, PORTAL, ['Magma portals (13 min)', yt('FD798osoq0o')], ['Portals (official video)', yt('WEfSS2JTR80')]],
     },
     {
-      quicker: ['Go straight to the bastion', ['Use E-ray: field of view 30, entity distance 500%, and turn slowly. The first number after “E:” jumps to about 35 to 70 when you face the bastion.', 'No jump? Head for 0, 0. The bastion is always within 14 chunks of it.']],
+      quicker: ['Go straight to the bastion', ['Use E-ray: field of view 30, entity distance 500%, and turn slowly. The first number after “E:” jumps to about 35 to 70 when you face the bastion.', 'No jump? Head for 0, 0. The bastion is always within 14 chunks of it.', 'Stay high, but not too high. Most routes start from the ramparts, and you don’t know the type yet unless it’s Treasure.']],
       sharp: ['Your trip to the bastion is down to movement', ['Boat crawl through walls, so you only mine half as much.', 'Climb and cross at the same time with speed staircasing.']],
       safer: ['Stop losing runs on the way to the bastion', ['Keep eating on the way, so you arrive at the bastion with full health.', 'Fell in lava? Place your boat, get in, and step out on land.']],
       links: [['Bastion in 100 seconds', yt('M-sffdCnv-4')], ['Movement guide', yt('BvNihmsvKWQ')], ['Boat crawling (3 min)', yt('G2AeBEDznUw')]],
     },
     {
-      quicker: ['Know your bastion before you land', ['Read the type on the way in: three ramparts is Stables, two apart is Bridge, and Treasure has 2 chests on each.', 'Bring the piglins to the gold and trade from a hole there, so you keep mining while they trade.', 'Stop when you have enough. Eight gold blocks always give 3 pearl trades and at least 6 obsidian.']],
-      sharp: ['Your bastions are down to decisions', ['Look for the fortress while you’re still high up, and plan your way there while the piglins trade.', COUNT, 'Craft in one go before you leave: beds, golden carrots, ingots, then tools.']],
+      quicker: ['Know your bastion before you land', ['Read the type on the way in: three ramparts is Stables, two apart is Bridge, and Treasure has 2 chests on each.', ROUTE, 'Bring the piglins to the gold and trade from a hole there, so you keep mining while they trade.']],
+      sharp: ['Your bastions are down to decisions', [ROUTE, 'Look for the fortress while you’re still high up, and plan your way there while the piglins trade.', COUNT]],
       safer: ['Stop dying in the bastion', ['Breaking gold or a chest angers every piglin within 16 blocks of you, gold armour or not. Lead them away or step back first.', 'Angry piglins chase you for 30 seconds. Get out of sight and wait it out instead of fighting.', 'Trade from a hole with a block over your head, and throw the gold out.']],
       parts: {
-        20: ['Get into the bastion faster', ['Pick your route while you’re still outside. The number of ramparts and chests already tells you the type.', 'Use fast looting: a chest should take about a second.']],
+        20: ['Get into the bastion faster', ['Arrive high, but not too high, so you land at the ramparts.', ROUTE, 'Use fast looting: a chest should take about a second.']],
         21: ['Start your trades earlier', ['Lead the piglins down to the gold, dig in there, and keep mining while they trade.', 'Know what you’re waiting for. Eight gold blocks always give 3 pearl trades and at least 6 obsidian.']],
         2: ['Leave the bastion sooner', ['Look for the fortress while you’re still high up, before you go down to trade.', COUNT, 'Craft in one go: beds, golden carrots, ingots, then tools. The order keeps your inventory clear.']],
       },
@@ -79,7 +80,8 @@
       sharp: ['Tighten your one cycle', ['Stand about 70 blocks from the fountain while you wait. If you’re close, she attacks instead of landing.', 'Get the first bed exactly right. It sets the rhythm for the rest.']],
       safer: ['Stop losing finished runs in the End', ['Do a hunger reset in the portal room, so you start with full health and food.', 'Look about 20° up or down, never level, so you don’t anger endermen. Trap an angry one in a boat.', 'Always have a blast-proof block between you and the explosion.']],
       slow: ['Stand about 70 blocks from the fountain while you wait. If you’re close, she attacks instead of landing.', 'Most failed one cycles are timing. The explosion comes from the pillow, so watch only that block.', 'If she survives, stay in the fountain and hit her head. Save your biggest hit for last.'],
-      top: 'Zero cycles are the next step, so you don’t wait for her to land. They’re one of the hardest things in speedrunning, and even the best players miss them sometimes. Learn them on a map first.',
+      top: ['Going for a zero cycle? If it looks like it’s failing, get off early and set up the one cycle. That can still win you the match.',
+        'Zero cycles are the next step, so you don’t wait for her to land. They’re one of the hardest things in speedrunning, and even the best players miss them sometimes. Learn them on a map first.'],
       topLinks: [['Beginner zero cycle guide (17 min)', yt('7UYjN8-Knzo')], SORTING],
       links: [['Never fail a one cycle again (6 min)', yt('9HpFTWRUtxw')], ['One cycle practice map', map('ryguy2k4/ryguy2k4endpractice')]],
     },

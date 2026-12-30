@@ -429,6 +429,9 @@ From the MCSR Ranked Discord, 31 December 2026. The kelp and TNT parts are also 
 - Train crafting speed and off hand sorting. Practice maps are listed on the [wiki](https://mcsr.miraheze.org/wiki/Practice_utilities).
 - Know when to leave the bastion, and which way to the fortress.
 - The off hand is only for sorting the hotbar.
+- Stay high for bastions, but not too high: most routes start from the ramparts, and only Treasure is easy to recognise from far away.
+- Choose the route by the ramparts, and by the fortress if you already know where it is.
+- Emerald players can go for zero cycles too, but should get off early when one is failing.
 - Glowdar for Treasure bastions, pearl hangs, and stray blazes at render distance 5.
 
 ## Gaps and disagreements
