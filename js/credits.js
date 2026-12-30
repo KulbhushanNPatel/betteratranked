@@ -16,6 +16,9 @@
       ['HiTrippy', 'Pearl hanging and safer one cycles.', yt('XQRFlZV3EN4')],
       ['doogile', 'Zero cycles, with the MCSR Wiki.', yt('CSdkCmZ69RI')],
     ]],
+    ['Search crafts', 'village', [
+      ['darvz, rysel, trawa, amartema, astrid and Springy', 'The search craft sheets for each language. Each guide links to its own sheet.'],
+    ]],
     ['Tools we send people to', 'fortress', [
       ['Ninjabrain Bot', 'Stronghold calculator by Ninjabrain.', 'https://github.com/Ninjabrain1/Ninjabrain-Bot'],
       ['MCSR Practice Map', 'By Dibedy.', 'https://github.com/Dibedy/The-MCSR-Practice-Map'],
@@ -33,7 +36,6 @@
       ['Minecraft Wiki', 'The bastion pictures on the Bastions page.', 'https://minecraft.wiki/w/Bastion_Remnant'],
       ['Mojang', 'Minecraft itself. We rendered the scenes and guide pictures from real 1.16.1 worlds with the game’s own textures.', 'https://www.minecraft.net/'],
       ['Sarah Cadigan-Fried', 'Jersey 10, the pixel font.', 'https://fonts.google.com/specimen/Jersey+10'],
-      ['Unknown artists', 'The village, shipwreck and buried treasure pictures on the seed cards. We’re still looking for who made them.'],
     ]],
   ];
   const page = () => [

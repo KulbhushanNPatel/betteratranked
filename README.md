@@ -2,6 +2,8 @@
 
 Looks up MCSR Ranked players, compares their splits with any rank from Coal to Netherite, and finds the one change that would win them the most matches.
 
+**Live at https://betteratranked.pages.dev.** Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 **Run it:** open `index.html`. There is nothing to install or build, and any static host can serve the folder.
 To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -File tools\serve.ps1` and open http://localhost:8080.
 
@@ -27,7 +29,7 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `js/skin.js` | Players' heads in 3D, built from their skins |
 | `js/art.js` | Pixel art icons, drawn in code |
 | `js/app.js` | Pages |
-| `images/` | Seed and bastion pictures collected from the web |
+| `images/` | Seed and bastion pictures. The village, shipwreck, ruined portal and buried treasure are our own renders. The rest are listed under Licence |
 | `images/logo/` | The logo with a clear background, the tab icon cut from it, and the original file |
 | `images/scenes/` | Pictures behind "the one thing", rendered from real 1.16.1 worlds |
 | `images/guides/` | Bastion comparison pictures, rendered from real generated bastions with the terrain removed |
@@ -86,7 +88,7 @@ If a shared server is ever added in front of the API, all visitors would share t
 
 ## Goals, fixes and advancements
 
-These are saved in the visitor's browser, one entry for each player (`goals:<player id>`), so they don't follow anyone to another device. The first time a player is opened, everything they already earned is saved without pop-ups.
+These are saved in the visitor's browser, one entry for each player (`goals:<player id>`). For people who sign in with Discord, their own player's entry is also saved on the server, so it follows them to other devices. The first time a player is opened, everything they already earned is saved without pop-ups.
 
 "Did it work?" compares the matches before and after starting on a fix. The answer only changes every 20 matches. On random matches where nothing had changed, a check still said "It worked" 10 to 13% of the time, which the page tells visitors. Test it again if you change the numbers at the top of `js/goals.js`.
 
@@ -104,6 +106,23 @@ powershell -ExecutionPolicy Bypass -File tools\build-averages.ps1
 
 It takes about 15 minutes because requests are spaced out (40 a minute).
 Downloaded matches are kept in the temp folder, so each run adds to the last one until that folder is cleared.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). These belong to other people, so the licence doesn't cover them:
+
+| What | Whose |
+|---|---|
+| Rank logos in `images/ranks/` | MCSR Ranked |
+| `images/desert_temple.webp` | Rexel Bartolome |
+| `images/housing.png`, `stables.png`, `treasure.png` and `bridge.png` | Minecraft Wiki |
+| Minecraft textures in our renders | Mojang |
+| Match data behind `data/` | MCSR Ranked's public API |
+| Search crafts in `tools/crafts.txt` and `data/crafts.js` | The sheet authors named in those files |
+
+The BetterAtRanked name and logo aren't covered either, so please use your own if you run your own version.
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft, and not affiliated with MCSR Ranked.
 
 ## Later
 
