@@ -15,6 +15,8 @@
       ['meebie', 'Telling the bastions apart, and finding the stronghold room.', yt('74Kyp-r5_-8')],
       ['k4yfour', 'Boat crawling, blind travel, Ninjabrain Bot and one cycles.', yt('G2AeBEDznUw')],
       ['HiTrippy', 'Pearl hanging and safer one cycles.', yt('XQRFlZV3EN4')],
+      ['v_strid', 'Glowdar, in the official video.', yt('wDKUpAsY9AQ')],
+      ['no_watergate and Dorioto', 'Learning glowdar and binding keys for it.', yt('BYdooYIspTQ')],
       ['doogile', 'Zero cycles, with the MCSR Wiki.', yt('CSdkCmZ69RI')],
       ['Players on the MCSR Ranked Discord', 'Told us which advice was wrong, and what to say instead.'],
     ]],

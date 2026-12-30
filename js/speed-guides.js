@@ -61,7 +61,7 @@
     g('craft-training', 1, 'Train crafting and sorting', 'You craft and sort in every split, so a slow second here comes back all run.', [
       'Do your most used crafts on a crafting map before you queue: tools, beds, then the fortress crafts.',
       'Sort with keys, not by dragging: point at an item and press the hotbar key where it belongs.',
-      'Your off hand key works the same way. Use the off hand as a free slot while you swap two items.',
+      'Use the off hand to sort your hotbar: put one item there, move the other, then swap the first one back.',
       'Give beds, pearls, blocks and food the same slots every run. The sorting map drills this for the End.',
     ], [['Crafting practice map', 'https://github.com/Semperzz/Crafting-Practice-v2/releases/latest'], ['Crafting and inventory map', 'https://github.com/romuuuuu/crafingworld/releases/latest'], ['Sorting map for zero cycles', 'https://github.com/Semperzz/Zero-Sorting-Practice/releases/latest']]),
     g('search-missing', 1, 'When the item doesn’t show up', 'The recipe book has a few traps in 1.16.1.', [

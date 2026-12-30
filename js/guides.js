@@ -15,7 +15,9 @@
   const COUNT = 'Count pearls, obsidian and string as they drop, and leave on the trade that completes them.';
   const PIERAY = 'Use pie-ray: lower your render distance until the spawner slice disappears, then raise it. Where it comes back is how many chunks away it is.';
   const OPEN = 'Go away from balconies and up plain stairs. The spawners are never in the part with a roof.';
-  const TREES = 'Got TNT? One blast between two trees gives you logs and dirt.';
+  const STRAYS = 'Kill stray blazes too. At render distance 5, mobs spawn closer to you.';
+  const HANG = 'Hang a pearl to your exit while you wait for the last rod: drop render distance to 2 before it lands, and raise it when you want to leave.';
+  const TREES ='Got TNT? One blast between two trees gives you logs and dirt.';
 
   // Indexed like Splits.STAGES. For each problem a heading and three steps:
   //   quicker: clearly slower than the next rank. sharp: close to it, so what's left is mechanics and decisions. safer: runs end here.
@@ -51,11 +53,11 @@
     },
     {
       quicker: ['Get to the spawner faster', [PIERAY, OPEN, 'Put out every fire before you wait. In one test a single fire cut the free space around the spawner from 49% to 11%.']],
-      sharp: ['Your fortresses are down to overlap', ['Clear the spawner with one or two beds. It saves about 20 seconds a run.', 'Craft beds, eyes and a boat while the spawner recharges.', 'With 20 obsidian, build your exit portal there too.']],
+      sharp: ['Your fortresses are down to overlap', ['Clear the spawner with one or two beds. It saves about 20 seconds a run.', 'Craft beds, eyes and a boat while the spawner recharges. With 20 obsidian, build your exit portal there too.', HANG]],
       safer: ['Stop dying in the fortress', ['Drink fire resistance before you reach the spawner, not once you’re burning.', 'Pillar up 3 against wither skeletons and knock them off the edge. In a corridor, block it at one height: they’re too tall to pass.', 'No potion? Fight from behind cover and step out only between volleys.']],
       parts: {
-        24: ['Get your first blaze rod sooner', [PIERAY, OPEN, 'TNT left? It clears the spawner and leaves no fire to put out.']],
-        3: ['Get out of the fortress faster', ['Clear the spawner with one or two beds, so more blazes spawn each time.', 'Craft beds, eyes and a boat while it recharges. With 20 obsidian, build your exit portal there too.', 'Leave with 6 rods, or 7 to be safe. Six make 12 eyes, and most frames ask for fewer.']],
+        24: ['Get your first blaze rod sooner', [PIERAY, OPEN, STRAYS]],
+        3: ['Get out of the fortress faster', ['Leave with 6 rods, or 7 to be safe. Clear the spawner with one or two beds, so more blazes spawn each time.', STRAYS, HANG]],
       },
       links: [['Fortress in 100 seconds', yt('5LuoaGFCoBU')], ['Blaze practice map', map('Mescht/Blaze-Practice')], ['The Fortress (official video)', yt('Ts2cRIz-MOc')]],
     },
@@ -98,7 +100,7 @@
   const BASTIONS = {
     HOUSING: { facts: 'Two ramparts side by side. The right one always has 3 chests, the left one 0, 1 or 3.', links: [['Housing (official video)', yt('OxZkC67rops')]] },
     STABLES: { facts: 'The only bastion with three ramparts.', links: [['Stables (official video)', yt('jc8156m-URU')]] },
-    TREASURE: { facts: 'Two ramparts side by side, always with 2 chests on each.', links: [['Treasure (video by Kanes)', yt('foWNjjcfRlM')]] },
+    TREASURE: { facts: 'Two ramparts side by side, always with 2 chests on each.', tip: 'Learn glowdar. The magma cube spawner here confuses pie-ray, and glowdar finds the fortress without breaking it. The video shows how.', links: [['Glowdar (official video with v_strid)', yt('wDKUpAsY9AQ')],['Treasure (video by Kanes)', yt('foWNjjcfRlM')]] },
     BRIDGE: { facts: 'Two ramparts set apart from each other, with 1 or 3 chests on each.', links: [['Bridge, advanced (video by Calisthenicuber)', yt('jIf98VTLOs0')]] },
   };
 

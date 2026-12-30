@@ -424,10 +424,12 @@ All listed on the wiki's [practice page](https://mcsr.miraheze.org/wiki/Practice
 From the MCSR Ranked Discord, 31 December 2026. The kelp and TNT parts are also on the [wiki](https://mcsr.miraheze.org/wiki/Ocean_strategies).
 
 - Count your resources, logs above all, and plan the crafts before you make them.
-- Find the ravine early: look around while looting, entity distance 500%, and render distance about 20 so far kelp shows up. We did not test the 20 ourselves.
+- Find the ravine early: look around while looting, entity distance 500%, and render distance about 20 so far kelp shows up. Verified by the site’s owner.
 - Do not boat off without knowing where you are going.
 - Train crafting speed and off hand sorting. Practice maps are listed on the [wiki](https://mcsr.miraheze.org/wiki/Practice_utilities).
 - Know when to leave the bastion, and which way to the fortress.
+- The off hand is only for sorting the hotbar.
+- Glowdar for Treasure bastions, pearl hangs, and stray blazes at render distance 5.
 
 ## Gaps and disagreements
 

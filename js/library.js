@@ -140,6 +140,7 @@
       'Piglins only check once a second, so you can often run past one that has just seen you.',
     ], [['Piglin behaviour (chapter 3)', ch(3)], ['Bastion tips (25 min)', yt('eUydRTXQ6tQ')]]),
     g('trading-hole', 0, 'Trade from a hole', 'They reach the gold. They can’t reach you.', ['Lead the piglins to the gold, then dig in with blocks over your head.', 'Throw gold out to them and keep mining while they trade.', 'Eight gold blocks always give 3 pearl trades and at least 6 obsidian in Ranked.', 'The rampart chests always hold at least 5 obsidian and 3 iron somewhere.'], [['Ranked trade rules', 'https://wiki.mcsrranked.com/gameplay/rng']]),
+    g('glowdar', 1, 'Glowdar', 'For Treasure bastions. Their magma cube spawner shows up on the pie chart too, so normal pie-ray points at the wrong thing.', ['Glowdar finds the fortress without breaking that spawner.', 'You switch render distance between 2 and about 20, around ten times, then read the pie chart as usual.', 'Watch the official video for the exact steps. v_strid shows it in 2 minutes.', 'Put raising and lowering render distance on easy keys first, because you press them a lot.'], [['Glowdar, official video with v_strid (2 min)', yt('wDKUpAsY9AQ')], ['Beginner guide to glowdar', yt('BYdooYIspTQ')], ['Keybinds for glowdar (Dorioto)', yt('vT161fLuCkY')]], { rule: 'Changing render distance is fine. Using F3 + F to see mobs through walls is x-ray, and that’s banned.' }),
     g('piglin-tnt', 2, 'Blow up the gold', 'Worth it when you already know where the fortress is.', ['Bridge is the easy one: one TNT in the middle of the chalice.', 'Light it with a pressure plate or button. You take no knockback, and piglins don’t get angry.', 'Use the fuse time to craft your helmet.'], [['TNT for every bastion (10 min)', yt('9LGkeAxpzT0')], ['TNT chalice (video)', yt('4RAywMI6_dQ')]]),
   ];
   const FORTRESS = [
@@ -149,7 +150,7 @@
     g('wither-skeletons', 1, 'Deal with wither skeletons', 'Don’t fight them. Push them off.', ['Open side: pillar up 3 in the middle. They gather at the edge, and one hit sends them over.', 'Closed side: block the corridor at one height. They’re too tall to pass, and you aren’t.'], [['10 tips from a pro (7 min)', yt('0-nB-3Z61wQ')]]),
     g('blaze-bed', 1, 'Blaze beds', 'One or two beds clear the spawner at once. It saves about 20 seconds a run.', ['Put a hard block on top of the spawner and set the bed off above it.', 'Two beds, one on each side, clear almost everything.', 'TNT works too, and leaves no fire to put out.', 'Rebuild a small platform so blazes don’t float away.'], [['Fortress guide, from the setups on', yt('71ABl45UyAE')], ['Blaze bed (wiki)', wiki('Blaze_bed')]]),
     g('pre-craft', 1, 'Craft while you wait', 'The time between blazes is free time.', ['Make beds, eyes, a boat and glowstone while the spawner recharges.', 'Put everything in the slot you’ll want it in for the End.', 'If you have 20 obsidian, build your exit portal here too.'], [['Pre-crafting (video)', yt('5L4tzKCIb78')]]),
-    g('spawnerless', 2, 'Rods without a spawner', 'Sometimes the corridors are faster than the spawner.', ['Drop render distance to 5. Mobs then spawn closer to you.', 'It works best in soul sand valleys, basalt and warped forests.', 'You also get more wither skeletons, so keep your health up.'], [['The Fortress, official video', yt('Ts2cRIz-MOc')]]),
+    g('spawnerless', 1, 'Kill stray blazes', 'Blazes also spawn away from the spawner. Each one you kill on the way is a rod you don’t wait for.', ['Drop render distance to 5. Mobs then spawn closer to you.', 'Kill strays on your way to the spawner, or while it recharges.', 'It works best in soul sand valleys, basalt and warped forests.', 'You also get more wither skeletons, so keep your health up.'], [['The Fortress, official video', yt('Ts2cRIz-MOc')]]),
   ];
   const BLIND = [
     g('blind-spot', 0, 'Leave from a good spot', 'Aim for the ring the strongholds are in.', ['The nearest strongholds are 1,280 to 2,816 blocks from 0, 0. In the Nether that’s 160 to 352.', 'Aim for the middle of that range.', 'Build your first portal at Y 48 or higher, and Ranked puts it on the surface.'], [['Stronghold travel (wiki)', wiki('Stronghold_travel')]]),
@@ -241,8 +242,7 @@
     TREASURE: { text: 'Only one route to learn, but falling is easy. Look for the fortress from the top.', routes: [
       [0, 'Safe Boomer', 'Start with the 2 gold blocks on the bridge, make a gold helmet, climb one tower and trade at the top. Both towers hold gold in the same places.', [['Beginner Treasure', yt('gf4nge2Ki7A')]]],
       [1, 'Full route', 'Same path with quicker movement. Loot all the chests on the way down.', [['2026 route guide (6 min)', yt('lAHuewSOQG4')], ['Intermediate Treasure', yt('9IPQML-9eHk')]]],
-      [1, 'Break the spawner', 'The magma cube spawner confuses the pie chart. Hang a pearl, take a boat down, break it and come straight back.', [['Mining the spawner', yt('SbkwbhYC2TQ')]]],
-      [2, 'Glowdar', 'Find the fortress without breaking that spawner, by switching render distance between 2 and 20 about ten times.', [['Glowdar, official video (2 min)', yt('wDKUpAsY9AQ')]]]] },
+      [1, 'Break the spawner', 'The magma cube spawner confuses the pie chart. Hang a pearl, take a boat down, break it and come straight back. Or leave it alone and use glowdar.', [['Mining the spawner', yt('SbkwbhYC2TQ')], ['Glowdar, official video with v_strid (2 min)', yt('wDKUpAsY9AQ')]]]] },
   };
 
   const RULES = {
@@ -272,7 +272,7 @@
     { safer: ['golem', 'bread', 'bread'], quicker: ['look-first', 'count-resources', 'find-ravine'] },
     { safer: ['right-height', 'hoglins', 'hoglins'], quicker: ['e-ray', 'boat-crawling', 'speed-staircasing'] },
     { safer: ['trading-hole', 'search-bastion', 'search-bastion'], quicker: ['trading-hole', 'search-bastion', 'craft-training'] },
-    { safer: ['clear-spawner', 'wither-skeletons', 'wither-skeletons'], quicker: ['clear-spawner', 'blaze-bed', 'pre-craft'] },
+    { safer: ['clear-spawner', 'wither-skeletons', 'wither-skeletons'], quicker: ['clear-spawner', 'spawnerless', 'pearl-hanging'] },
     { safer: ['measure-eyes', 'hunger-reset', 'hunger-reset'], quicker: ['second-portal', 'pearl-hanging', 'portal-break'] },
     { safer: ['read-layout', 'portal-room-reset', 'portal-room-reset'], quicker: ['read-layout', 'preemptive', 'preemptive'] },
     { safer: ['bed-timing', 'portal-room-reset', 'oneshot'], quicker: ['one-cycle', 'halfbow', 'zero-cycle'] },

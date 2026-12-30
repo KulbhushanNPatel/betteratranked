@@ -313,7 +313,9 @@
       if (faster) {
         heading = s === 0 ? `Save time on ${name} seeds` : `Save time in ${name} bastions`;
         const route = s === 2 && Library.ROUTES[type].routes.find((x) => x[0] === levelOf(state.user));
+        const tip = s === 2 && Guides.BASTIONS[type].tip;
         if (s === 0) steps = Guides.SEEDS[type].steps; else if (route) steps = [`${close ? 'If you don’t use it yet' : 'A route to learn'}: ${route[1]}. ${route[2]}`, ...(close ? steps.slice(0, 2) : steps.slice(1))];
+        if (tip) steps = [tip, ...steps.slice(0, 2)];
       }
       guide = [...Guides[s === 0 ? 'SEEDS' : 'BASTIONS'][type].links, ...guide]; picture = type.toLowerCase();
     }
