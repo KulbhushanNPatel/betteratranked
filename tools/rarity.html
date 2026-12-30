@@ -41,7 +41,7 @@
   const share = (groups, id) => { let sum = 0, w = 0; groups.forEach((g, k) => { if (g.length) { sum += weight[k] * (g.filter((x) => x[id]).length / g.length); w += weight[k]; } }); return sum / w; };
 
   // ---------- matches ----------
-  const rows = MCSR_SAMPLE.rows.map(([elo, seed, bastion, log, id, won, player]) => ({ rank: rankIndex(elo), log, id, won: won === 1, lost: won === 0, player, runs: Splits.parseRuns(log) })), grades = Grades.build(rows), pairs = new Map();
+  const rows = MCSR_SAMPLE.rows.map(([elo, seed, bastion, log, id, won, player]) => ({ elo, rank: rankIndex(elo), log, id, won: won === 1, lost: won === 0, player, runs: Splits.parseRuns(log) })), grades = Grades.build(rows), pairs = new Map();
   rows.forEach((r) => pairs.set(r.id, [...(pairs.get(r.id) || []), r]));
   const perMatch = RANKS.map(() => []);
   for (const pair of pairs.values()) if (pair.length === 2) for (const [a, b] of [pair, [...pair].reverse()]) {

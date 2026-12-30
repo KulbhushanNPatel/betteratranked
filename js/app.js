@@ -14,7 +14,7 @@
 
   // ---------- rank sample ----------
   const SAMPLE = window.MCSR_SAMPLE || { rows: [], season: 0, matches: 0, players: 0 };
-  const sample = SAMPLE.rows.map(([elo, seed, bastion, events, id, won, player]) => ({ player, rank: Splits.rankIndex(elo), division: Splits.rankLabel(elo), seed, bastion, id, won: won === 1, lost: won === 0, runs: Splits.parseRuns(events) }));
+  const sample = SAMPLE.rows.map(([elo, seed, bastion, events, id, won, player]) => ({ player, elo, rank: Splits.rankIndex(elo), division: Splits.rankLabel(elo), seed, bastion, id, won: won === 1, lost: won === 0, runs: Splits.parseRuns(events) }));
   const matching = (rows, f) => rows.filter((r) => (!f.seed || r.seed === f.seed) && (!f.bastion || r.bastion === f.bastion));
   const rankRuns = (rank, f = {}) => matching(sample, f).filter((r) => r.rank === rank).flatMap((r) => r.runs);
   let realCache = null, gradeCache = null;
@@ -192,8 +192,8 @@
   // One row per loaded match, newest first.
   function rowsOf({ user, list, details }) {
     return list.filter((m) => details.has(m.id)).map((m) => {
-      const foe = m.players.find((p) => p.uuid !== user.uuid), rankThen = (p) => { const c = p && m.changes.find((x) => x.uuid === p.uuid); return Splits.rankIndex((c && c.eloRate) ?? (p && p.eloRate)); }, events = details.get(m.id), runs = (id) => Splits.parseRuns((id && events[id]) || []);
-      return { rank: rankThen(user), foeRank: rankThen(foe), match: m, seed: m.seedType, bastion: m.bastionType, foe, runs: runs(user.uuid), foeRuns: runs(foe && foe.uuid), won: m.result.uuid === user.uuid, lost: m.result.uuid != null && m.result.uuid !== user.uuid };
+      const foe = m.players.find((p) => p.uuid !== user.uuid), rankThen = (p) => { const c = p && m.changes.find((x) => x.uuid === p.uuid); return Splits.rankIndex((c && c.eloRate) ?? (p && p.eloRate)); }, eloThen = (p) => { const c = p && m.changes.find((x) => x.uuid === p.uuid); return (c && c.eloRate) ?? null; }, events = details.get(m.id), runs = (id) => Splits.parseRuns((id && events[id]) || []);
+      return { elo: eloThen(user), foeElo: eloThen(foe), rank: rankThen(user), foeRank: rankThen(foe), match: m, seed: m.seedType, bastion: m.bastionType, foe, runs: runs(user.uuid), foeRuns: runs(foe && foe.uuid), won: m.result.uuid === user.uuid, lost: m.result.uuid != null && m.result.uuid !== user.uuid };
     });
   }
   const record = (list, id) => { const wins = list.filter((m) => m.result.uuid === id).length, losses = list.filter((m) => m.result.uuid != null && m.result.uuid !== id).length; return { wins, losses, played: list.length, rate: wins + losses ? wins / (wins + losses) : null }; };
@@ -272,6 +272,22 @@
 
   // What to say about one fix, and the picture behind it. Splits with several seed or bastion types show the type to start with.
   const PICTURES = ['village', 'find_bastion', 'treasure', 'fortress', 'blind', 'stronghold', 'end'];
+  const SLOW = ['Overworlds', 'trips to the bastion', 'bastions', 'fortresses', 'trips to the stronghold', 'strongholds', 'End fights'];
+  // The player's times for one split against others of the same division: how they compare, in which seed or bastion types they lose time,
+  // and whether a part of their runs takes far longer than the rest.
+  function closer(s) {
+    const key = s === 0 ? 'seed' : s === 2 ? 'bastion' : null, label = Splits.rankLabel(state.user.eloRate), rank = ownRank() ?? 0, near = sample.filter((r) => r.division === label), rows = rowsOf(state);
+    const times = (list) => list.flatMap((r) => r.runs.map((x) => x.splits[s])).filter((t) => t != null).sort((a, b) => a - b), mid = (l) => Splits.quantile(l, 0.5);
+    const pick = (test) => { const l = times(near.filter(test)); return l.length >= 12 ? l : times(sample.filter((r) => r.rank === rank && test(r))); };
+    const mine = times(rows), peers = pick(() => true), all = key ? (s === 0 ? SEEDS : BASTIONS) : [];
+    const types = all.map((type) => { const a = times(rows.filter((r) => r[key] === type)), b = pick((r) => r[key] === type); return a.length >= 5 && b.length >= MIN_SAMPLES ? { type, mine: mid(a), peers: mid(b), lost: mid(a) - mid(b) } : null; }).filter(Boolean).sort((a, b) => b.lost - a.lost);
+    // Far longer: over twice the middle of the fastest 60% of runs. Only worth saying when it happens more often than to others.
+    const slowIn = (l) => { const usual = mid(l.slice(0, Math.ceil(l.length * 0.6))), limit = Math.max(usual * 2, usual + 30e3); return { usual, limit, n: l.filter((t) => t > limit).length }; };
+    const slow = mine.length >= 8 && peers.length >= 12 ? slowIn(mine) : null, often = slow && slow.n / mine.length;
+    return { label, n: mine.length, mine: mid(mine), peers: mid(peers), types, slow: slow && slow.n >= 4 && often >= 0.2 && often >= slowIn(peers).n / peers.length + 0.1 ? slow : null,
+      // One type stands out when it costs at least 8 seconds, and clearly more than the types do on average.
+      worst: types.length > 1 && types[0].lost >= 8e3 && types[0].lost >= 1.5 * Math.max(0, types.slice(1).reduce((a, t) => a + t.lost, 0) / (types.length - 1)) ? types[0] : null };
+  }
   function explain(idea, c) {
     const facts = [], rankName = RANKS[c.target].name;
     if (idea.kind === 'forfeit') {
@@ -279,13 +295,23 @@
       facts.push(`You gave up in ${idea.n} of these ${c.matches} matches. In ${close.length} of them your opponent hadn’t left the Nether.`);
       return { heading: Guides.FORFEIT.title, facts, guide: Guides.FORFEIT.links, picture: 'restart', steps: [`If your opponent is still in the Nether, reset and play on. Players who do that win about ${percent(odds[2])} of the time, or ${percent(odds[0])} if the opponent hasn’t reached the bastion.`, 'Giving up always scores 0%, so those are free wins with nothing to practise.', 'Once your opponent has left the Nether, giving up is fine. Resets almost never win from there.'] };
     }
-    const s = idea.stage, info = Guides.SPLITS[s], mine = Splits.summarise(rowsOf(state).flatMap((r) => r.runs))[s], goal = Splits.summarise(rankRuns(c.target))[s], [heading, steps] = info[idea.focus];
-    let guide = info.links, picture = PICTURES[s];
+    const s = idea.stage, info = Guides.SPLITS[s], mine = Splits.summarise(rowsOf(state).flatMap((r) => r.runs))[s], goal = Splits.summarise(rankRuns(c.target))[s], near = closer(s), keepsUp = near.mine != null && near.peers != null && (near.mine <= near.peers * 1.1 || (ownRank() ?? 0) >= 4);
+    let guide = info.links, picture = PICTURES[s], [heading, steps] = info[idea.focus === 'quicker' && keepsUp ? 'sharp' : idea.focus];
     if (mine.failRate > goal.failRate) facts.push(`You died, reset or gave up in ${Math.round(mine.failRate * mine.visits)} of ${plural(mine.visits, 'visit')} here (${percent(mine.failRate)}). For ${rankName} it’s ${percent(goal.failRate)}.`);
     if (mine.median != null && mine.median > goal.median + 500) facts.push(`You take ${time(mine.median)} when you get through. ${rankName} takes ${time(goal.median)}.`);
-    if (s === 0 || s === 2) {
-      const set = typeStats(s === 0 ? 'seed' : 'bastion', s).stats.map((x) => ({ x, lost: x.sum.n >= 3 && x.rank.n >= MIN_SAMPLES ? x.sum.median - x.rank.median : -Infinity })).sort((a, b) => b.lost - a.lost)[0];
-      if (set && set.lost > 5000) { facts.push(`Start with ${title(set.x.type)}, where you take ${time(set.x.sum.median)} against ${time(set.x.rank.median)} for your own rank.`); guide = [...Guides[s === 0 ? 'SEEDS' : 'BASTIONS'][set.x.type].links, ...guide]; picture = set.x.type.toLowerCase(); }
+    if (near.worst) {
+      const { type } = near.worst, name = title(type), better = near.types.filter((x) => x.lost <= -1000).map((x) => title(x.type));
+      facts.push(`${name} costs you the most: ${time(near.worst.mine)}, while other ${near.label} players take ${time(near.worst.peers)}.${better.length ? ` You’re faster than them in ${better.join(' and ')}.` : ''}`);
+      if (idea.focus === 'quicker') {
+        heading = s === 0 ? `Save time on ${name} seeds` : `Save time in ${name} bastions`;
+        const route = s === 2 && Library.ROUTES[type].routes.find((x) => x[0] === levelOf(state.user));
+        if (route) steps = [`A route to try: ${route[1]}. ${route[2]}`, ...(keepsUp ? steps.slice(0, 2) : steps.slice(1))];
+      }
+      guide = [...Guides[s === 0 ? 'SEEDS' : 'BASTIONS'][type].links, ...guide]; picture = type.toLowerCase();
+    } else if (idea.focus === 'quicker' && near.mine != null && near.peers != null && near.mine <= near.peers) facts.push(`You already keep up with other ${near.label} players here. They take ${time(near.peers)}.`);
+    if (near.slow) {
+      facts.push(`${near.slow.n} of your ${near.n} ${SLOW[s]} took over ${time(near.slow.limit)}. The rest usually take ${time(near.slow.usual)}.`);
+      if (idea.focus === 'quicker' && !near.worst) { heading = `Fix your slow ${SLOW[s]}`; if (info.slow) steps = info.slow; }
     }
     const topic = s === 2 && BASTIONS.includes(picture.toUpperCase()) ? picture : Library.TOPICS.find((t) => t.stage === s).id;
     return { heading, facts, steps, guide: [['Guides for this split', link(state.name, 'guides', topic)], ...guide], picture };
@@ -300,12 +326,12 @@
     const top = c.ideas[0], rankName = RANKS[c.target].name;
     if (!top || top.gain < 0.005) return plain('No single split is holding you back', `Every split is already about as quick and safe as ${rankName}. Open Stats to look for smaller gains.`);
 
-    const fixes = [top, ...c.ideas.slice(1, 4).filter((i) => i.gain >= 0.005)], at = Math.min(state.fix || 0, fixes.length - 1), idea = fixes[at], { heading, facts, steps, guide, picture } = explain(idea, c), sure = c.steady >= 0.65;
+    const fixes = [top, ...c.ideas.slice(1, 4).filter((i) => i.gain >= 0.005)], at = Math.min(state.fix || 0, fixes.length - 1), idea = fixes[at], { heading, facts, steps, guide, picture } = explain(idea, c), tie = fixes.length > 1 && top.gain - fixes[1].gain < 0.0075, sure = c.steady >= 0.65 && !tie;
     const was = state.picture; state.picture = picture;
     const preload = (i) => () => { new Image().src = view(explain(fixes[i], c).picture).slice(5, -2); };
     return h('section', { class: 'glass thing' },
       h('div', { class: 'thing-art', 'aria-hidden': 'true', style: { 'background-image': view(was || picture) } }, h('div', { class: was && was !== picture ? 'fade' : null, style: { 'background-image': view(picture) } })),
-      h('div', { class: 'thing-head', 'aria-live': 'polite' }, h('p', { class: 'eyebrow' }, ORDINALS[at]), h('h2', {}, heading), h('p', { class: 'gain' }, `Worth ${winsText(idea.gain)}`)),
+      h('div', { class: 'thing-head', 'aria-live': 'polite' }, h('p', { class: 'eyebrow' }, tie && at < 2 ? ['One of your two best fixes', 'The other best fix'][at] : ORDINALS[at]), h('h2', {}, heading), h('p', { class: 'gain' }, `Worth ${winsText(idea.gain)}`)),
       h('div', { class: 'thing-main' }, facts.map((f) => h('p', {}, f)), h('ol', {}, steps.map((s) => h('li', {}, s))), workButton(idea), links(guide)),
       h('div', { class: 'thing-side' },
         fixes.length > 1 && [h('h3', {}, 'Pick what to work on'),h('div', { class: 'fixes', role: 'group', 'aria-label': 'Fixes, best first' }, fixes.map((i, n) => h('button', { type: 'button', name: 'fix' + n, 'aria-pressed': String(n === at), onpointerenter: preload(n), onfocus: preload(n), onclick: () => { state.fix = n; render(); const top = main.querySelector('.thing-head'); if (top.getBoundingClientRect().top < document.querySelector('.bar').offsetHeight) top.closest('.thing').scrollIntoView(); } },
@@ -391,21 +417,26 @@
   }
 
   // ---------- grades ----------
-  // A player is graded against the rank they hold now, and a single match against the rank they had then.
-  const gradeOf = (who) => { const rank = Splits.rankIndex(who.user.eloRate); return grades().player(rowsOf(who).map((r) => ({ ...r, rank }))); };
+  // Every match is graded against the division the player was in then, so climbing or dropping doesn't change the grade of old matches.
+  const gradeOf = (who) => grades().player(rowsOf(who));
   const grade = () => (state.grade = state.grade || gradeOf(state));
-  const ofRank = (g) => `Better than ${percent(Math.min(0.99, Math.max(0.01, g.share)))} of ${RANKS[ownRank()].name} players`;
+  const ofRank = (g) => `Better than ${percent(Math.floor(Math.min(0.99, Math.max(0.01, g.share)) * 100) / 100)} at the same Elo`;
+  // How far the Elo moved over the matches that count.
+  function climb() {
+    const rated = rowsOf(state).filter((r) => r.elo != null), from = rated.length && rated[rated.length - 1].elo, moved = state.user.eloRate - from;
+    return isNow() && rated.length >= 8 && state.user.eloRate != null && Math.abs(moved) >= 30 ? h('p', { class: `trend ${moved > 0 ? 'good' : 'bad'}` }, `${moved > 0 ? 'Up' : 'Down'} ${Math.abs(moved)} Elo, from ${from} to ${state.user.eloRate}`) : null;
+  }
   function gradeCard() {
     const g = grade(), recent = rowsOf(state).slice(0, 10).reverse().map((r) => grades().match(r));
     if (!g.all) return h('section', { class: 'glass' }, h('h2', {}, 'Performance grade'), h('p', {}, 'Grades need at least 8 ranked matches with a rating.'));
-    return h('section', { class: 'glass grades' }, h('div', { class: 'grade-main' }, badge(g.all.letter, 'huge'), h('div', {}, h('h2', {}, 'Performance grade'), h('p', {}, `${ofRank(g.all)}.`), h('p', { class: 'muted small' }, `From your last ${plural(g.all.n, 'match', 'matches')}.`))),
+    return h('section', { class: 'glass grades' }, h('div', { class: 'grade-main' }, badge(g.all.letter, 'huge'), h('div', {}, h('h2', {}, 'Performance grade'), h('p', {}, `${ofRank(g.all)}.`), climb(), h('p', { class: 'muted small' }, `From your last ${plural(g.all.n, 'match', 'matches')}.`))),
       h('div', { class: 'grade-foot' }, h('h3', {}, 'Last 10 matches'), h('p', { class: 'grade-strip' }, recent.map((m) => (m ? badge(m.letter, 'small') : h('span', { class: 'grade small g-none', role: 'img', 'aria-label': 'No grade' }, '–')))), h('p', { class: 'muted small' }, 'Oldest to newest.')),
       h('ul', { class: 'grade-splits', 'aria-label': 'Grade for each split' }, STAGES.map((s, i) => h('li', {}, icon(Art.stages[i], 'slot small'), h('span', {}, s.name), g.splits[i] ? badge(g.splits[i].letter) : h('span', { class: 'muted small' }, 'Too few')))),
       h('details', {}, h('summary', {}, 'How grades work'),
-        h('p', {}, 'You’re only compared with players of your own rank, so moving up a rank makes good grades harder to get. A single match is graded against the rank you had when you played it.'),
+        h('p', {}, 'Every match is compared with players of the division you were in when you played it, such as Iron II or Gold I. So a grade never drops because you ranked up, and it says how well you play for your Elo, not how high your Elo is.'),
         h('ul', { class: 'grade-key' }, [['S', 'top 10%'], ['A', 'next 20%'], ['B', 'middle 40%'], ['C', 'next 20%'], ['D', 'bottom 10%']].map(([l, t]) => h('li', {}, badge(l, 'small'), t))),
-        h('p', {}, 'In a match, each split scores the share of your rank’s times it beats. A split where you reset, forfeited or ended the run scores nothing. The average of your splits is then ranked against other matches at your rank. Winning isn’t counted, so you can lose with an S.'),
-        h('p', {}, `Your overall grade compares your average with how much real players differ. In our ${SAMPLE.matches.toLocaleString()} sampled matches, when two players of the same rank met, the one with the better grade won about 7 times in 10.`)));
+        h('p', {}, 'In a match, each split scores the share of your division’s times it beats. A split where you reset, forfeited or ended the run scores nothing. The average of your splits is then ranked against other matches in that division. Winning isn’t counted, so you can lose with an S.'),
+        h('p', {}, `Your overall grade compares your average with how much real players differ. In our ${SAMPLE.matches.toLocaleString()} sampled matches, when two players of the same division met, the one with the better grade won about 7 times in 10.`)));
   }
 
   // ---------- potential ----------
@@ -552,7 +583,7 @@
     const r = state.rival, me = state.user, a = Splits.summarise(rowsOf(state).flatMap((x) => x.runs)), b = Splits.summarise(rowsOf(r).flatMap((x) => x.runs)), v = (u, k) => (u.season[k] && u.season[k].ranked) || 0;
     const wins = (r.record && r.record.ranked) || {}, mineW = wins[me.uuid] || 0, theirW = wins[r.user.uuid] || 0, faster = STAGES.filter((_, i) => a[i].median != null && b[i].median != null && a[i].median < b[i].median).length, both = STAGES.filter((_, i) => a[i].median != null && b[i].median != null).length;
     const avg = (u) => (v(u, 'completions') ? v(u, 'completionTime') / v(u, 'completions') : null), rate = (u) => (v(u, 'wins') + v(u, 'loses') ? v(u, 'wins') / (v(u, 'wins') + v(u, 'loses')) : null);
-    const g = [grade().all, gradeOf(r).all], stats = [['Grade in own rank', ...g.map((x) => (x ? badge(x.letter) : 'Too few matches'))], ['Elo', ...[me, r.user].map((u) => [logo(u.eloRate), u.eloRate == null ? 'Unranked' : `${u.eloRate} (${Splits.rankLabel(u.eloRate)})`])], ['Win rate', percent(rate(me)), percent(rate(r.user))], ['Average finish', time(avg(me)), time(avg(r.user))], ['Best time', time(v(me, 'bestTime') || null), time(v(r.user, 'bestTime') || null)], ['Finished runs', v(me, 'completions'), v(r.user, 'completions')]];
+    const g = [grade().all, gradeOf(r).all], stats = [['Grade at their Elo', ...g.map((x) => (x ? badge(x.letter) : 'Too few matches'))], ['Elo', ...[me, r.user].map((u) => [logo(u.eloRate), u.eloRate == null ? 'Unranked' : `${u.eloRate} (${Splits.rankLabel(u.eloRate)})`])], ['Win rate', percent(rate(me)), percent(rate(r.user))], ['Average finish', time(avg(me)), time(avg(r.user))], ['Best time', time(v(me, 'bestTime') || null), time(v(r.user, 'bestTime') || null)], ['Finished runs', v(me, 'completions'), v(r.user, 'completions')]];
     return [form, h('section', { class: 'glass' }, h('h2', {}, h('span', { class: 'name' }, me.nickname), ` is faster in ${faster} of ${plural(both, 'split')}`), h('p', {}, mineW + theirW ? `Head to head this season: ${mineW} to ${theirW}.` : 'They haven’t played a decided ranked match against each other this season.'),
       h('table', { class: 'grid' }, head(['Split', who(me), who(r.user), 'Gap']), h('tbody', {}, STAGES.map((s, i) => { const gap = a[i].median != null && b[i].median != null ? (Math.round(a[i].median / 1000) - Math.round(b[i].median / 1000)) * 1000 : null; return h('tr', {}, h('th', { scope: 'row' }, h('span', { class: 'with-icon' }, icon(Art.stages[i], 'slot small'), s.name)), h('td', { class: 'num' }, time(a[i].median)), h('td', { class: 'num' }, time(b[i].median)), h('td', { class: 'num' }, gap == null ? '–' : h('span', { class: gap >= 500 ? 'bad' : 'good' }, signed(gap)))); })))),
       h('section', { class: 'glass' }, h('h2', {}, 'This season'), h('table', { class: 'grid' }, head(['', who(me), who(r.user)]), h('tbody', {}, stats.map(([k, x, y]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', { class: 'num' }, x), h('td', { class: 'num' }, y)))))),
@@ -613,12 +644,12 @@
     return box;
   }
   function duel(row) {
-    const { match: m, foe, rank, foeRank, runs, foeRuns } = row;
-    const graded = (name, side) => { const g = side.rank == null ? null : grades().match(side); return g && h('span', {}, badge(g.letter, 'small'), ` ${name}, against ${RANKS[side.rank].name} players`); };
+    const { match: m, foe, elo, foeElo, runs, foeRuns } = row;
+    const graded = (name, side) => { const g = grades().match(side); return g && h('span', {}, badge(g.letter, 'small'), ` ${name}, against ${Splits.rankLabel(side.elo)} players`); };
     const events = state.details.get(m.id), last = (uuid) => { const runs = Splits.parseRuns((uuid && events[uuid]) || []); return { run: runs[runs.length - 1], resets: runs.length - 1 }; };
     const me = last(state.user.uuid), them = last(foe && foe.uuid);
     const resets = [[state.user.nickname, me], [foe && foe.nickname, them]].filter(([n, r]) => n && r.resets).map(([n, r]) => `${n} reset ${r.resets === 1 ? 'once' : r.resets + ' times'}`);
-    return h('div', {}, autopsy(row), h('h3', { class: 'group' }, 'Split by split'), h('p', { class: 'duel-grades' }, graded('You', { rank, runs }), foe && graded(foe.nickname, { rank: foeRank, runs: foeRuns })), h('table', { class: 'grid' }, head(['Split', 'You', foe ? who(foe) : 'Opponent', 'Gap']), h('tbody', {}, STAGES.map((s, i) => {
+    return h('div', {}, autopsy(row), h('h3', { class: 'group' }, 'Split by split'), h('p', { class: 'duel-grades' }, graded('You', { elo, runs }), foe && graded(foe.nickname, { elo: foeElo, runs: foeRuns })), h('table', { class: 'grid' }, head(['Split', 'You', foe ? who(foe) : 'Opponent', 'Gap']), h('tbody', {}, STAGES.map((s, i) => {
       const a = me.run.splits[i], b = them.run.splits[i], gap = a != null && b != null ? a - b : null;
       return h('tr', {}, h('th', { scope: 'row' }, s.name), h('td', { class: 'num' }, time(a)), h('td', { class: 'num' }, time(b)), h('td', { class: 'num' }, gap == null ? '–' : h('span', { class: gap >= 500 ? 'bad' : 'good' }, signed(gap))));
     }))), resets.length > 0 && h('p', { class: 'muted' }, `${resets.join('. ')}. Times shown are from the last run.`), foe && h('p', {}, h('a', { href: link(foe.nickname) }, `Look up ${foe.nickname}`)));

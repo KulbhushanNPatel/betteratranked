@@ -47,6 +47,15 @@
     return i;
   }
 
+  // Every division counted from the bottom: 0 is Coal I, 15 is Netherite.
+  const DIVISIONS = RANKS.flatMap((r) => r.steps);
+  function divisionIndex(elo) {
+    if (elo == null) return null;
+    let i = 0;
+    while (i + 1 < DIVISIONS.length && elo >= DIVISIONS[i + 1]) i++;
+    return i;
+  }
+
   function rankLabel(elo) {
     if (elo == null) return 'Unranked';
     const rank = RANKS[rankIndex(elo)];
@@ -166,5 +175,5 @@
     });
   }
 
-  window.Splits = { STAGES, RANKS, MIN_SAMPLES, rankIndex, rankLabel, rankLogo, LOG_TYPES, compact, fullLog, parseRuns, summarise, compare, quantile };
+  window.Splits = { STAGES, RANKS, MIN_SAMPLES, DIVISIONS, rankIndex, divisionIndex, rankLabel, rankLogo, LOG_TYPES, compact, fullLog, parseRuns, summarise, compare, quantile };
 })();
