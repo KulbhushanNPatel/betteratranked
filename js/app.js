@@ -669,7 +669,7 @@
   document.documentElement.style.setProperty('--wall', `url(${Art.wall})`);
   document.documentElement.style.setProperty('--lens', `url(${Art.lens})`);
   Art.chain.forEach((art, i) => document.documentElement.style.setProperty(i ? '--chain-down' : '--chain', `url(${art})`));
-  document.getElementById('sample-note').textContent = SAMPLE.built ? `Rank times last updated ${SAMPLE.built}.` : '';
+  document.getElementById('sample-note').textContent = SAMPLE.built ? `${(SAMPLE.all || SAMPLE.matches).toLocaleString()} matches in our database, last updated ${SAMPLE.built}.` : '';
   document.getElementById('top-search').addEventListener('submit', onSearch);
   document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); main.focus(); });
   // Back to the top for another page or player, but not when moving between guide topics or picking another opponent.
