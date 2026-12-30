@@ -29,7 +29,7 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `js/skin.js` | Players' heads in 3D, built from their skins |
 | `js/art.js` | Pixel art icons, drawn in code |
 | `js/app.js` | Pages |
-| `images/` | Seed and bastion pictures. The village, shipwreck, ruined portal and buried treasure are our own renders. The rest are listed under Licence |
+| `images/` | Seed and bastion pictures. The shipwreck, ruined portal and buried treasure are our own renders. The rest are listed under Licence |
 | `images/logo/` | The logo with a clear background, the tab icon cut from it, and the original file |
 | `images/scenes/` | Pictures behind "the one thing", rendered from real 1.16.1 worlds |
 | `images/guides/` | Bastion comparison pictures, rendered from real generated bastions with the terrain removed |
@@ -115,6 +115,7 @@ The code is under the [MIT licence](LICENSE). These belong to other people, so t
 |---|---|
 | Rank logos in `images/ranks/` | MCSR Ranked |
 | `images/desert_temple.webp` | Rexel Bartolome |
+| `images/village.jpg` | Unknown artist |
 | `images/housing.png`, `stables.png`, `treasure.png` and `bridge.png` | Minecraft Wiki |
 | Minecraft textures in our renders | Mojang |
 | Match data behind `data/` | MCSR Ranked's public API |
