@@ -317,7 +317,7 @@
         const route = s === 2 && Library.ROUTES[type].routes.find((x) => x[0] === levelOf(state.user));
         const tip = s === 2 && Guides.BASTIONS[type].tip;
         if (s === 0) steps = Guides.SEEDS[type].steps; else if (route) steps = [`${close ? 'If you don’t use it yet' : 'A route to learn'}: ${route[1]}. ${route[2]}`, ...(close ? steps.slice(0, 2) : steps.slice(1))];
-        if (tip) steps = [tip, ...steps.slice(0, 2)];
+        if (tip) steps = [tip]; // Treasure has one route, so there is nothing to pick
       }
       guide = [...Guides[s === 0 ? 'SEEDS' : 'BASTIONS'][type].links, ...guide]; picture = type.toLowerCase();
     }
@@ -350,7 +350,7 @@
     return h('section', { class: 'glass thing' },
       h('div', { class: 'thing-art', 'aria-hidden': 'true', style: { 'background-image': view(was || picture) } }, h('div', { class: was && was !== picture ? 'fade' : null, style: { 'background-image': view(picture) } })),
       h('div', { class: 'thing-head', 'aria-live': 'polite' }, h('p', { class: 'eyebrow' }, tie && at < 2 ? ['One of your two best fixes', 'The other best fix'][at] : ORDINALS[at]), h('h2', {}, heading), h('p', { class: 'gain' }, `Worth ${winsText(idea.gain)}`)),
-      h('div', { class: 'thing-main' }, facts.map((f) => h('p', {}, f)), h('ol', {}, steps.map((s) => h('li', {}, s))), workButton(idea), links(guide)),
+      h('div', { class: 'thing-main' }, facts.map((f) => h('p', {}, f)), steps.length > 1 ? h('ol', {}, steps.map((s) => h('li', {}, s))) : h('p', { class: 'only-tip' }, steps), workButton(idea), links(guide)),
       h('div', { class: 'thing-side' },
         fixes.length > 1 && [h('h3', {}, 'Pick what to work on'),h('div', { class: 'fixes', role: 'group', 'aria-label': 'Fixes, best first' }, fixes.map((i, n) => h('button', { type: 'button', name: 'fix' + n, 'aria-pressed': String(n === at), onpointerenter: preload(n), onfocus: preload(n), onclick: () => { state.fix = n; render(); const top = main.querySelector('.thing-head'); if (top.getBoundingClientRect().top < document.querySelector('.bar').offsetHeight) top.closest('.thing').scrollIntoView(); } },
           h('span', {}, ideaName(i)), h('span', { class: 'num' }, `+${(i.gain * 100).toFixed(1)}`), h('span', { class: 'bar-fill', style: { width: Math.max(3, (i.gain / top.gain) * 100) + '%' } })))), h('p', { class: 'muted small' }, 'Extra wins per 100 matches.')]),
