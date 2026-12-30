@@ -16,6 +16,7 @@
       ['k4yfour', 'Boat crawling, blind travel, Ninjabrain Bot and one cycles.', yt('G2AeBEDznUw')],
       ['HiTrippy', 'Pearl hanging and safer one cycles.', yt('XQRFlZV3EN4')],
       ['doogile', 'Zero cycles, with the MCSR Wiki.', yt('CSdkCmZ69RI')],
+      ['Players on the MCSR Ranked Discord', 'Told us which advice was wrong, and what to say instead.'],
     ]],
     ['Search crafts', 'village', [
       ['darvz, rysel, trawa, amartema, astrid and Springy', 'The search craft sheets for each language. Each guide links to its own sheet.'],

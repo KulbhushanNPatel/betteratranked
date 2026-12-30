@@ -288,31 +288,45 @@
       // One type stands out when it costs at least 8 seconds, and clearly more than the types do on average.
       worst: types.length > 1 && types[0].lost >= 8e3 && types[0].lost >= 1.5 * Math.max(0, types.slice(1).reduce((a, t) => a + t.lost, 0) / (types.length - 1)) ? types[0] : null };
   }
+  // Where in a split the player usually loses time, from the full logs of the matches read so far. Kept with the coach's answer.
+  function habit(s, c) {
+    c.habits = c.habits || {};
+    if (!(s in c.habits)) c.habits[s] = MatchLog.habit(rowsOf(state).map((r) => { const saved = Api.savedLog(r.match.id); return saved && saved[state.user.uuid] ? { log: saved[state.user.uuid], info: logInfo(r, c.target) } : null; }).filter(Boolean), s);
+    return c.habits[s];
+  }
   function explain(idea, c) {
     const facts = [], rankName = RANKS[c.target].name;
     if (idea.kind === 'forfeit') {
       const close = idea.cases.filter((x) => x.stage < 4), odds = real().odds;
       facts.push(`You gave up in ${idea.n} of these ${c.matches} matches. In ${close.length} of them your opponent hadn’t left the Nether.`);
-      return { heading: Guides.FORFEIT.title, facts, guide: Guides.FORFEIT.links, picture: 'restart', steps: [`If your opponent is still in the Nether, reset and play on. Players who do that win about ${percent(odds[2])} of the time, or ${percent(odds[0])} if the opponent hasn’t reached the bastion.`, 'Giving up always scores 0%, so those are free wins with nothing to practise.', 'Once your opponent has left the Nether, giving up is fine. Resets almost never win from there.'] };
+      return { heading: Guides.FORFEIT.title, facts, guide: Guides.FORFEIT.links, picture: 'restart', steps: [`If your opponent is still in the Nether, reset and play on. Players who do that win about ${percent(odds[2])} of the time, or ${percent(odds[0])} if the opponent hasn’t reached the bastion.`, 'Giving up always scores 0%. A reset you lose costs you the same Elo.', 'Once your opponent has left the Nether, giving up is fine. Resets almost never win from there.'] };
     }
-    const s = idea.stage, info = Guides.SPLITS[s], mine = Splits.summarise(rowsOf(state).flatMap((r) => r.runs))[s], goal = Splits.summarise(rankRuns(c.target))[s], near = closer(s), keepsUp = near.mine != null && near.peers != null && (near.mine <= near.peers * 1.1 || (ownRank() ?? 0) >= 4);
-    let guide = info.links, picture = PICTURES[s], [heading, steps] = info[idea.focus === 'quicker' && keepsUp ? 'sharp' : idea.focus];
-    if (mine.failRate > goal.failRate) facts.push(`You died, reset or gave up in ${Math.round(mine.failRate * mine.visits)} of ${plural(mine.visits, 'visit')} here (${percent(mine.failRate)}). For ${rankName} it’s ${percent(goal.failRate)}.`);
-    if (mine.median != null && mine.median > goal.median + 500) facts.push(`You take ${time(mine.median)} when you get through. ${rankName} takes ${time(goal.median)}.`);
+    const s = idea.stage, info = Guides.SPLITS[s], mine = Splits.summarise(rowsOf(state).flatMap((r) => r.runs))[s], goal = Splits.summarise(rankRuns(c.target))[s], near = closer(s), faster = idea.focus === 'quicker', gap = mine.median != null && goal.median != null ? mine.median - goal.median : null;
+    // Close to the next rank, or clearly not slower than their own: what's left is mechanics, not knowledge.
+    const small = gap != null && gap <= Math.max(12e3, goal.median * 0.12), close = gap != null && (small || (ownRank() ?? 0) >= 4 || (near.mine <= near.peers * 0.95 && gap <= 30e3)), where = faster ? habit(s, c) : null;
+    let guide = info.links, picture = PICTURES[s], [heading, steps] = info[faster && close ? 'sharp' : idea.focus];
+    if (mine.failRate > goal.failRate && (!faster || mine.failRate - goal.failRate >= 0.05)) facts.push(`You died, reset or gave up in ${Math.round(mine.failRate * mine.visits)} of ${plural(mine.visits, 'visit')} here (${percent(mine.failRate)}). For ${rankName} it’s ${percent(goal.failRate)}.`);
+    if (gap > 500) facts.push(`You take ${time(mine.median)} when you get through. ${rankName} takes ${time(goal.median)}.`);
     if (near.worst) {
       const { type } = near.worst, name = title(type), better = near.types.filter((x) => x.lost <= -1000).map((x) => title(x.type));
-      facts.push(`${name} costs you the most: ${time(near.worst.mine)}, while other ${near.label} players take ${time(near.worst.peers)}.${better.length ? ` You’re faster than them in ${better.join(' and ')}.` : ''}`);
-      if (idea.focus === 'quicker') {
+      facts.push(`${name} costs you the most: ${time(near.worst.mine)}, while other ${near.label} players take ${time(near.worst.peers)}.${better.length ? ` You’re faster than them in ${better.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''}`);
+      if (faster) {
         heading = s === 0 ? `Save time on ${name} seeds` : `Save time in ${name} bastions`;
         const route = s === 2 && Library.ROUTES[type].routes.find((x) => x[0] === levelOf(state.user));
-        if (route) steps = [`A route to try: ${route[1]}. ${route[2]}`, ...(keepsUp ? steps.slice(0, 2) : steps.slice(1))];
+        if (s === 0) steps = Guides.SEEDS[type].steps; else if (route) steps = [`${close ? 'If you don’t use it yet' : 'A route to learn'}: ${route[1]}. ${route[2]}`, ...(close ? steps.slice(0, 2) : steps.slice(1))];
       }
       guide = [...Guides[s === 0 ? 'SEEDS' : 'BASTIONS'][type].links, ...guide]; picture = type.toLowerCase();
-    } else if (idea.focus === 'quicker' && near.mine != null && near.peers != null && near.mine <= near.peers) facts.push(`You already keep up with other ${near.label} players here. They take ${time(near.peers)}.`);
+    }
     if (near.slow) {
       facts.push(`${near.slow.n} of your ${near.n} ${SLOW[s]} took over ${time(near.slow.limit)}. The rest usually take ${time(near.slow.usual)}.`);
-      if (idea.focus === 'quicker' && !near.worst) { heading = `Fix your slow ${SLOW[s]}`; if (info.slow) steps = info.slow; }
+      if (faster && !near.worst) { heading = `Fix your slow ${SLOW[s]}`; if (info.slow) steps = info.slow; }
     }
+    if (where) {
+      facts.push(`Most of it goes between ${where.from} and ${where.to}: usually ${time(where.lost)} more than ${rankName}.`);
+      if (!near.worst && info.parts[where.code]) [heading, steps] = info.parts[where.code];
+    } else if (faster && small && gap > 500 && !near.worst && !near.slow) facts.push(`That’s only ${time(gap)}, and no single part explains it. It’s small losses in crafting, sorting and movement.`);
+    if (!facts.length && near.mine != null && near.peers != null) facts.push(`You take ${time(near.mine)}, and other ${near.label} players take ${time(near.peers)}. There’s little left to gain here.`);
+    steps = steps.map((x) => x.replace('{reset}', percent(real().odds[0])));
     const topic = s === 2 && BASTIONS.includes(picture.toUpperCase()) ? picture : Library.TOPICS.find((t) => t.stage === s).id;
     return { heading, facts, steps, guide: [['Guides for this split', link(state.name, 'guides', topic)], ...guide], picture };
   }

@@ -58,6 +58,12 @@
       'Fortress: bow and respawn anchor, then beds, and gold pickaxes last because they fill your inventory.',
       'Skip what you don’t need, but keep the order.',
     ], [['Ordering part of the guide', DOC]]),
+    g('craft-training', 1, 'Train crafting and sorting', 'You craft and sort in every split, so a slow second here comes back all run.', [
+      'Do your most used crafts on a crafting map before you queue: tools, beds, then the fortress crafts.',
+      'Sort with keys, not by dragging: point at an item and press the hotbar key where it belongs.',
+      'Your off hand key works the same way. Use the off hand as a free slot while you swap two items.',
+      'Give beds, pearls, blocks and food the same slots every run. The sorting map drills this for the End.',
+    ], [['Crafting practice map', 'https://github.com/Semperzz/Crafting-Practice-v2/releases/latest'], ['Crafting and inventory map', 'https://github.com/romuuuuu/crafingworld/releases/latest'], ['Sorting map for zero cycles', 'https://github.com/Semperzz/Zero-Sorting-Practice/releases/latest']]),
     g('search-missing', 1, 'When the item doesn’t show up', 'The recipe book has a few traps in 1.16.1.', [
       'The table only learns new recipes when you open it. Make wool and gold nuggets in your own 2×2 grid first.',
       'After crafting ingots at the table, close it and open it again before making tools or a bucket.',

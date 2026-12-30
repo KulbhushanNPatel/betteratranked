@@ -124,5 +124,25 @@
       h('p', { class: 'muted small' }, `Compared with when ${group} players usually get there on the same seed and bastion type.`),
       m.full && fullLog(a, b, m.foe));
   }
-  window.MatchLog = { analyse, slowest, view, NAMES };
+  // The part of a split where a player usually loses the most, over many matches: [{ log, info }]. Only for splits with steps in between,
+  // and only if one part costs 5 seconds or more and most of what they lose there. Gives { from, to, code, lost, n } or null.
+  const REACH = ['the start', 'entering the Nether', 'reaching the bastion', 'reaching the fortress', 'leaving the Nether'], GOT = { 14: 'your iron pickaxe', 15: 'your lava bucket', 20: 'your first chest', 21: 'your first crying obsidian', 24: 'your first blaze rod' };
+  function habit(matches, stage) {
+    if (!JUDGED[stage]) return null;
+    const found = new Map();
+    for (const { log, info } of matches) for (const p of analyse(log, info).parts) {
+      if (p.stage !== stage || p.how !== 'done' || p.gap == null) continue;
+      let from = REACH[stage];
+      for (const s of p.steps) {
+        if (s.lost == null) continue;
+        const to = GOT[s.code] || REACH[stage + 1], key = `${from}|${to}`;
+        if (!found.has(key)) found.set(key, { from, to, code: s.code, all: [] });
+        found.get(key).all.push(s.lost); from = to;
+      }
+    }
+    const parts = [...found.values()].filter((x) => x.all.length >= 8).map((x) => ({ from: x.from, to: x.to, code: x.code, n: x.all.length, lost: Splits.quantile(x.all.sort((a, b) => a - b), 0.5) })).sort((a, b) => b.lost - a.lost);
+    return parts.length > 1 && parts[0].lost >= 5000 && parts[0].lost >= 0.6 * parts.reduce((a, x) => a + Math.max(0, x.lost), 0) ? parts[0] : null;
+  }
+
+  window.MatchLog = { analyse, slowest, habit, view, NAMES };
 })();
