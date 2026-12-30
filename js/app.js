@@ -4,7 +4,7 @@
   const main = document.getElementById('main'), budget = document.getElementById('budget');
   const NAME = 'BetterAtRanked';
 
-  const TABS = [['overview', 'Overview'], ['splits', 'Splits'], ['seeds', 'Seeds'], ['bastions', 'Bastions'], ['progress', 'Progress'], ['goals', 'Goals'], ['versus', 'Versus'], ['matches', 'Matches'], ['guides', 'Guides']];
+  const TABS = ['overview', 'splits', 'seeds', 'bastions', 'progress', 'goals', 'versus', 'network', 'matches', 'guides'];
   const OLD_TABS = { improve: 'splits', profile: 'progress' };
   const SEEDS = ['VILLAGE', 'SHIPWRECK', 'DESERT_TEMPLE', 'RUINED_PORTAL', 'BURIED_TREASURE'], BASTIONS = ['HOUSING', 'STABLES', 'TREASURE', 'BRIDGE'];
   // A full address, because a relative one inside a CSS variable is read from the stylesheet's folder.
@@ -38,10 +38,11 @@
   const link = (name, tab = 'overview', extra) => `#/player/${encodeURIComponent(name)}/${tab}${extra ? '/' + encodeURIComponent(extra) : ''}`;
 
   // ---------- routing ----------
-  function route() {
+  function route() { go(); drawMenu(); }
+  function go() {
     const [, page, rawName, rawTab, rawRival] = location.hash.split('/');
     const decode = (s) => { try { return decodeURIComponent(s || ''); } catch { return ''; } };
-    const name = decode(rawName), tab = OLD_TABS[rawTab] || (TABS.some(([id]) => id === rawTab) ? rawTab : 'overview'), rival = decode(rawRival);
+    const name = decode(rawName), tab = OLD_TABS[rawTab] || (TABS.includes(rawTab) ? rawTab : 'overview'), rival = decode(rawRival);
     if (page !== 'account') Account.leave();
     if (page === 'account' || page === 'privacy') {
       ticket++; if (state && !state.ready) state = null;
@@ -51,15 +52,28 @@
     }
     if (page === 'credits') { ticket++; if (state && !state.ready) state = null; document.title = `Credits | ${NAME}`; main.replaceChildren(...Credits.page()); showBudget(); return; }
     if (page === 'guides') { ticket++; if (state && !state.ready) state = null; guidesPage(name); return; }
-    if (page !== 'player' || !name) { ticket++; state = null; home(); return; }
+    if (page !== 'player' || !name) { ticket++; if (state && !state.ready) state = null; home(); return; }
     if (state && state.name.toLowerCase() === name.toLowerCase()) {
       const changed = tab === 'versus' && state.rivalName !== rival;
-      Object.assign(state, { tab, topic: tab === 'guides' ? rival : '', rivalName: tab === 'versus' ? rival : state.rivalName });
-      if (state.ready) { if (tab === 'versus' && rival && changed) loadRival(); else render(); GuidePages.reveal(state.topic); }
+      if (tab === 'network' && state.aim !== rival) state.net = null;
+      Object.assign(state, { tab, ...extras(tab, rival), rivalName: tab === 'versus' ? rival : state.rivalName, aim: tab === 'network' ? rival : state.aim });
+      if (state.ready) { if (tab === 'versus' && rival && changed) loadRival(); else show(); }
       return;
     }
     Object.assign(filters, { seed: '', bastion: '', rank: null, division: null });
     load(name, tab, { rival, force: reloaded });
+  }
+  // The last part of the address: a guide topic, or a card on the overview and goals pages.
+  const extras = (tab, extra) => ({ topic: tab === 'guides' ? extra || '' : '', jump: tab === 'overview' || tab === 'goals' ? extra || '' : '' });
+  const extraOf = () => (state.tab === 'versus' ? state.rivalName : state.tab === 'network' ? state.aim : '');
+  function show() { render(); GuidePages.reveal(state.topic); jump(); if (state.tab === 'network' && state.aim && !state.net) findLink(); }
+  function jump() {
+    const to = state.jump && document.getElementById(state.jump);
+    if (to) { to.scrollIntoView(); document.fonts.ready.then(() => to.isConnected && to.scrollIntoView()); } // again once the pixel font is in, because it changes the heights
+  }
+  function drawMenu() {
+    const user = state && state.user, page = /^#\/player\//.test(location.hash) && state ? state.tab : /^#\/guides/.test(location.hash) ? 'all-guides' : '';
+    Menu.draw({ player: user ? { uuid: user.uuid, name: user.nickname, elo: user.eloRate } : null, page, link: (tab, place) => link(state.name, tab, place || (tab === 'versus' ? state.rivalName : tab === 'network' ? state.aim : '')), recent: recent().slice(0, 5).map((n) => [n, link(n)]) });
   }
   function drawAccount(arg) {
     if (!/^#\/account(\/|$)/.test(location.hash)) return;
@@ -72,7 +86,7 @@
     e.preventDefault();
     const name = new FormData(e.currentTarget).get('name').trim();
     if (!name) return;
-    e.currentTarget.reset();
+    e.currentTarget.reset(); Menu.close();
     if (location.hash === link(name)) { state = null; route(); } else location.hash = link(name);
   }
   function showBudget() {
@@ -113,7 +127,8 @@
   async function load(name, tab, { season, force, rival } = {}) {
     const mine = ++ticket, stale = () => mine !== ticket;
     reloaded = false;
-    state = { name, tab, ready: false, topic: tab === 'guides' ? rival || '' : '', rivalName: tab === 'versus' ? rival || '' : '' };
+    state = { name, tab, ready: false, ...extras(tab, rival), rivalName: tab === 'versus' ? rival || '' : '', aim: tab === 'network' ? rival || '' : '' };
+    if (force) Api.forgetOpponents();
     document.title = `${name} | ${NAME}`;
     showLoading(0, 1, 'Looking up player');
     try {
@@ -122,12 +137,12 @@
       const { user, list, t, problem } = data, seasons = Object.keys(past.results).map(Number).sort((a, b) => b - a);
       remember(user.nickname);
       Object.assign(state, { user, list, t, seasons, past: past.results, season: season || (list[0] && list[0].season) || seasons[0], depth: Api.read(depthKey(name)) || 50, details: new Map(), notice: problem });
-      document.title = `${user.nickname} | ${NAME}`;
+      document.title = `${user.nickname} | ${NAME}`; drawMenu();
       Account.verified(user.uuid).then((yes) => { if (yes && state && state.user && state.user.uuid === user.uuid && !state.verified) { state.verified = true; if (state.ready && /^#\/player\//.test(location.hash)) render(); } });
       await loadDetails(stale, force);
     } catch (e) {
       if (stale()) return;
-      state = null;
+      state = null; drawMenu();
       if (!e.kind) console.error(e);
       main.replaceChildren(h('section', { class: 'glass message' }, h('h1', {}, e.kind === 'missing' ? 'Player not found' : e.kind === 'limit' ? 'Out of lookups for now' : 'Couldn’t load that player'),
         h('p', {}, e.kind === 'missing' ? `There is no MCSR Ranked player called “${name}”. Check the spelling, including any numbers.` : e.kind ? e.message : 'Something went wrong on this page. Try again.'),
@@ -141,7 +156,7 @@
     if (stale()) return;
     Object.assign(state, { details: found, notice: problem ? `Showing ${plural(found.size, 'match', 'matches')} for now. ${problem}` : state.notice, ready: true, coach: null, grade: null, fix: 0 });
     award();
-    if (state.tab === 'versus' && state.rivalName) await loadRival(force); else { render(); GuidePages.reveal(state.topic); }
+    if (state.tab === 'versus' && state.rivalName) await loadRival(force); else show();
   }
   function setDepth(n) {
     state.depth = n; state.notice = null;
@@ -206,12 +221,9 @@
   function render() {
     const { tab, user } = state, held = document.activeElement && document.activeElement.name;
     document.title = `${user.nickname} | ${NAME}`; main.replaceChildren(playerHead(user),
-      h('nav', { class: 'tabs', 'aria-label': 'Player pages' }, TABS.map(([id, label]) => h('a', { href: link(state.name, id, id === 'versus' ? state.rivalName : ''), 'aria-current': id === tab ? 'page' : null }, label))),
       state.notice ? h('p', { class: 'glass warn', role: 'status' }, state.notice) : '',
       ...PAGES[tab]().flat(Infinity).filter(Boolean));
     if (held) { const again = main.querySelector(`[name="${held}"]`); if (again) again.focus(); }
-    const current = main.querySelector('.tabs [aria-current]');
-    current.parentElement.scrollLeft = current.offsetLeft - 60;
     showBudget();
   }
   function playerHead(user) {
@@ -220,7 +232,7 @@
     return h('section', { class: 'glass head' }, Skin.head(user.uuid, user.nickname, logo(elo)),
       h('div', { class: 'who' }, h('h1', {}, user.nickname, state.verified && h('span', { class: 'verified', 'data-tip': 'This player signed in with the Discord account linked on MCSR Ranked.', tabindex: 0 }, '✓ Verified')),
         h('p', { class: 'standing' }, elo != null && logo(elo), elo == null ? 'Placement matches not finished' : `${Splits.rankLabel(elo)} · ${elo} Elo · #${user.eloRank == null ? '–' : user.eloRank.toLocaleString()}`),
-        h('p', { class: 'muted small' }, `Updated ${ago(state.t)} `, h('button', { class: 'plain', onclick: () => load(state.name, state.tab, { season: isNow() ? undefined : state.season, force: true, rival: state.rivalName }) }, 'Refresh'))),
+        h('p', { class: 'muted small' }, `Updated ${ago(state.t)} `, h('button', { class: 'plain', onclick: () => load(state.name, state.tab, { season: isNow() ? undefined : state.season, force: true, rival: extraOf() }) }, 'Refresh'))),
       grade().all && h('div', { class: 'head-grade' }, badge(grade().all.letter, 'big'), h('p', {}, h('span', { class: 'label' }, 'Performance'), h('span', { class: 'muted small' }, ofRank(grade().all)))),
       next != null && xpBar(elo - from, next - from, `${next - elo} Elo to ${Splits.rankLabel(next)}`, logo(next)),
       state.list.length > 0 && h('button', { type: 'button', name: 'share', class: 'btn', onclick: share }, 'Share'));
@@ -229,7 +241,7 @@
     const types = (all, key) => [['', 'All'], ...all.filter((t) => state.list.some((m) => m[key] === t)).map((t) => [t, title(t)])];
     const pick = (name, el) => { el.querySelector('select').name = name; return el; };
     return h('section', { class: 'glass filters', 'aria-label': 'Filters' },
-      pick('season', select('Season', state.season, state.seasons.map((s) => [s, `Season ${s}`]), (v) => { Object.assign(filters, { seed: '', bastion: '' }); load(state.name, state.tab, { season: Number(v), rival: state.rivalName }); })),
+      pick('season', select('Season', state.season, state.seasons.map((s) => [s, `Season ${s}`]), (v) => { Object.assign(filters, { seed: '', bastion: '' }); load(state.name, state.tab, { season: Number(v), rival: extraOf() }); })),
       pick('depth', select('Matches', state.depth, [[25, 'Last 25'], [50, 'Last 50'], [100, 'Last 100']], (v) => setDepth(Number(v)))),
       withTypes && pick('seed', select('Seed', filters.seed, types(SEEDS, 'seedType'), (v) => { filters.seed = v; render(); })),
       withTypes && pick('bastion', select('Bastion', filters.bastion, types(BASTIONS, 'bastionType'), (v) => { filters.bastion = v; render(); })));
@@ -275,7 +287,7 @@
   function oneThing() {
     const c = coach(), more = Math.min(100, state.list.length) > state.details.size;
     const deeper = more && h('button', { class: 'btn', onclick: () => setDepth(100) }, 'Read 100 matches');
-    const plain = (heading, text) => h('section', { class: 'glass thing plain-thing' }, h('div', { class: 'thing-head' }, h('p', { class: 'eyebrow' }, ORDINALS[0]), h('h2', {}, heading), h('p', {}, text), deeper));
+    const plain = (heading, text) => h('section', { class: 'glass thing plain-thing', id: 'one-thing' }, h('div', { class: 'thing-head' }, h('p', { class: 'eyebrow' }, ORDINALS[0]), h('h2', {}, heading), h('p', {}, text), deeper));
     if (c.few) return plain('Not enough matches yet', 'This needs at least 8 ranked matches from the season.');
     const top = c.ideas[0], rankName = RANKS[c.target].name;
     if (!top || top.gain < 0.005) return plain('No single split is holding you back', `Every split is already about as quick and safe as ${rankName}. Open Splits to look for smaller gains.`);
@@ -283,12 +295,12 @@
     const fixes = [top, ...c.ideas.slice(1, 4).filter((i) => i.gain >= 0.005)], at = Math.min(state.fix || 0, fixes.length - 1), idea = fixes[at], { heading, facts, steps, guide, picture } = explain(idea, c), sure = c.steady >= 0.65;
     const was = state.picture; state.picture = picture;
     const preload = (i) => () => { new Image().src = view(explain(fixes[i], c).picture).slice(5, -2); };
-    return h('section', { class: 'glass thing' },
+    return h('section', { class: 'glass thing', id: 'one-thing' },
       h('div', { class: 'thing-art', 'aria-hidden': 'true', style: { 'background-image': view(was || picture) } }, h('div', { class: was && was !== picture ? 'fade' : null, style: { 'background-image': view(picture) } })),
       h('div', { class: 'thing-head', 'aria-live': 'polite' }, h('p', { class: 'eyebrow' }, ORDINALS[at]), h('h2', {}, heading), h('p', { class: 'gain' }, `Worth ${winsText(idea.gain)}`)),
       h('div', { class: 'thing-main' }, facts.map((f) => h('p', {}, f)), h('ol', {}, steps.map((s) => h('li', {}, s))), workButton(idea), links(guide)),
       h('div', { class: 'thing-side' },
-        fixes.length > 1 && [h('h3', {}, 'Pick what to work on'),h('div', { class: 'fixes', role: 'group', 'aria-label': 'Fixes, best first' }, fixes.map((i, n) => h('button', { type: 'button', name: 'fix' + n, 'aria-pressed': String(n === at), onpointerenter: preload(n), onfocus: preload(n), onclick: () => { state.fix = n; render(); const top = main.querySelector('.thing-head'); if (top.getBoundingClientRect().top < 0) top.closest('.thing').scrollIntoView(); } },
+        fixes.length > 1 && [h('h3', {}, 'Pick what to work on'),h('div', { class: 'fixes', role: 'group', 'aria-label': 'Fixes, best first' }, fixes.map((i, n) => h('button', { type: 'button', name: 'fix' + n, 'aria-pressed': String(n === at), onpointerenter: preload(n), onfocus: preload(n), onclick: () => { state.fix = n; render(); const top = main.querySelector('.thing-head'); if (top.getBoundingClientRect().top < 70) top.closest('.thing').scrollIntoView(); } },
           h('span', {}, ideaName(i)), h('span', { class: 'num' }, `+${(i.gain * 100).toFixed(1)}`), h('span', { class: 'bar-fill', style: { width: Math.max(3, (i.gain / top.gain) * 100) + '%' } })))), h('p', { class: 'muted small' }, 'Extra wins per 100 matches.')]),
       h('div', { class: 'thing-foot' },
         h('p', {}, sure ? 'The top fix is a clear answer. It stays on top when only some of your matches are used.' : fixes.length > 1 ? `The top two are close. With slightly different matches, “${ideaName(fixes[1])}” could come out on top.` : 'This is a close call, so read more matches if you can.'),
@@ -377,8 +389,8 @@
   const ofRank = (g) => `Better than ${percent(Math.min(0.99, Math.max(0.01, g.share)))} of ${RANKS[ownRank()].name} players`;
   function gradeCard() {
     const g = grade(), recent = rowsOf(state).slice(0, 10).reverse().map((r) => grades().match(r));
-    if (!g.all) return h('section', { class: 'glass' }, h('h2', {}, 'Performance grade'), h('p', {}, 'Grades need at least 8 ranked matches with a rating.'));
-    return h('section', { class: 'glass grades' }, h('div', { class: 'grade-main' }, badge(g.all.letter, 'huge'), h('div', {}, h('h2', {}, 'Performance grade'), h('p', {}, `${ofRank(g.all)}.`), h('p', { class: 'muted small' }, `From your last ${plural(g.all.n, 'match', 'matches')}.`))),
+    if (!g.all) return h('section', { class: 'glass', id: 'grade' }, h('h2', {}, 'Performance grade'), h('p', {}, 'Grades need at least 8 ranked matches with a rating.'));
+    return h('section', { class: 'glass grades', id: 'grade' }, h('div', { class: 'grade-main' }, badge(g.all.letter, 'huge'), h('div', {}, h('h2', {}, 'Performance grade'), h('p', {}, `${ofRank(g.all)}.`), h('p', { class: 'muted small' }, `From your last ${plural(g.all.n, 'match', 'matches')}.`))),
       h('div', { class: 'grade-foot' }, h('h3', {}, 'Last 10 matches'), h('p', { class: 'grade-strip' }, recent.map((m) => (m ? badge(m.letter, 'small') : h('span', { class: 'grade small g-none', role: 'img', 'aria-label': 'No grade' }, '–')))), h('p', { class: 'muted small' }, 'Oldest to newest.')),
       h('ul', { class: 'grade-splits', 'aria-label': 'Grade for each split' }, STAGES.map((s, i) => h('li', {}, icon(Art.stages[i], 'slot small'), h('span', {}, s.name), g.splits[i] ? badge(g.splits[i].letter) : h('span', { class: 'muted small' }, 'Too few')))),
       h('details', {}, h('summary', {}, 'How grades work'),
@@ -393,9 +405,9 @@
   function potentialCard() {
     const rows = rowsOf(state), best = (state.user.total.bestTime && state.user.total.bestTime.ranked) || null, more = Math.min(100, state.list.length) - state.details.size, own = ownRank() ?? 0, rankName = RANKS[own].name;
     const p = rows.length >= 8 && Goals.potential(STAGES.map((_, i) => history(rows, i)), STAGES.map((_, i) => rankRuns(own).map((r) => r.splits[i]).filter((t) => t != null)));
-    if (!p) return h('section', { class: 'glass' }, h('h2', {}, 'Potential'), h('p', {}, 'Your best possible time shows here after 8 ranked matches.'));
+    if (!p) return h('section', { class: 'glass', id: 'potential' }, h('h2', {}, 'Potential'), h('p', {}, 'Your best possible time shows here after 8 ranked matches.'));
     const gain = Math.max(...p.splits.map((s) => s.usual - s.good)), top = p.splits.findIndex((s) => s.usual - s.good === gain), rough = p.splits.map((s, i) => ({ ...s, name: STAGES[i].name })).filter((s) => s.rough), record = best && Math.round(best / 1000) * 1000;
-    return h('section', { class: 'glass potential' },
+    return h('section', { class: 'glass potential', id: 'potential' },
       h('div', { class: 'potential-main' }, h('h2', {}, 'Potential'), h('p', { class: 'amount' }, `${p.rough ? '~' : ''}${time(p.total)}`),
         h('p', {}, !record ? 'You haven’t finished a ranked run yet, so this is what to aim for.' : p.total < record ? `That’s ${p.rough ? 'about ' : ''}${time(record - p.total)} faster than your best ever, ${time(record)}.` : `Your best ever is ${time(record)}, so you’ve already had a run better than this.`),
         h('p', { class: 'muted small' }, 'If every split went as well as your best 1 in 10.')),
@@ -428,8 +440,8 @@
         tile('Best bastion', bastions.best ? title(bastions.best.type) : '–', bastions.best ? `${percent(bastions.best.rec.rate)} won, done in ${time(bastions.best.sum.median)}` : 'Needs 5 matches on a type'),
         tile('Most runs end in', ends && ends[1] ? STAGES[ends[0]].name : '–', ends && ends[1] ? `${ends[1]} of ${totalEnds} that ended early` : ''),
         tile('Last 10', h('span', { class: 'form', role: 'img', 'aria-label': `Oldest to newest: ${form.join(', ')}` }, form.map((f) => h('span', { class: 'f-' + f }, f))), `Forfeits ${percent(s('playedMatches') ? s('forfeits') / s('playedMatches') : null)} of matches`)),
-      h('section', {}, h('h2', { class: 'on-scene' }, 'Overworlds'), h('div', { class: 'cards' }, seeds.stats.map((x) => typeCard(x, 'Nether enter', x === seeds.best ? 'Best seed' : x === seeds.worst ? 'Weakest seed' : null, link(state.name, 'seeds'))))),
-      h('section', { class: 'glass' }, h('h2', {}, 'Elo over your last 100 matches'), eloChart())];
+      h('section', { id: 'overworlds' }, h('h2', { class: 'on-scene' }, 'Overworlds'), h('div', { class: 'cards' }, seeds.stats.map((x) => typeCard(x, 'Nether enter', x === seeds.best ? 'Best seed' : x === seeds.worst ? 'Weakest seed' : null, link(state.name, 'seeds'))))),
+      h('section', { class: 'glass', id: 'elo' }, h('h2', {}, 'Elo over your last 100 matches'), eloChart())];
   }
   function typeCard(x, label, badge, href) {
     const bastion = BASTIONS.includes(x.type), image = x.type;
@@ -539,6 +551,35 @@
       h('p', { class: 'on-scene small' }, `Median splits from ${state.details.size} and ${r.details.size} matches.`)];
   }
 
+  // ---------- network ----------
+  // The search itself is in js/network.js.
+  let leaders = null;
+  const networkContext = () => ({ me: state.user.nickname, aim: state.aim, net: state.net, season: state.season, scene, leaders: (leaders || []).filter((n) => n !== state.user.nickname), recent: recent().filter((n) => n.toLowerCase() !== state.user.nickname.toLowerCase() && !(leaders || []).includes(n)).slice(0, 3),
+    link, versus: (n) => link(state.name, 'versus', n), to: (n) => link(state.name, 'network', n), onAim: (n) => { if (location.hash === link(state.name, 'network', n)) findLink(); else location.hash = link(state.name, 'network', n); } });
+  function network() {
+    if (!leaders) { leaders = []; Api.leaders().then((l) => { leaders = l; if (state && state.ready && state.tab === 'network') render(); }, () => {}); }
+    return Network.page(networkContext());
+  }
+  async function findLink() {
+    const { aim, season, user } = state, net = (state.net = { aim, used: 0, room: Math.min(Network.MOST, Api.remaining() - 8) }), stale = () => !state || state.net !== net;
+    const draw = () => { const box = !stale() && document.getElementById('link'); if (box) box.replaceWith(Network.result(networkContext())); showBudget(); };
+    const stop = (text) => Object.assign(net, { error: text });
+    draw();
+    try {
+      if (net.room < 10) stop(`This needs more lookups than are left. More are available in ${Api.minutes(Api.waitFor(Network.MOST))}.`);
+      else {
+        const { user: them } = await Api.player(aim, isNow() ? undefined : season);
+        if (stale()) return;
+        if (them.uuid === user.uuid) stop('That’s the same player. Pick someone else.');
+        else {
+          net.target = { uuid: them.uuid, name: them.nickname, elo: them.eloRate }; net.aim = them.nickname;
+          net.done = await Network.search({ me: { uuid: user.uuid, name: user.nickname, elo: user.eloRate }, target: net.target, room: net.room, isStale: stale, fetchMatches: (id, options) => Api.opponents(id, season, options), onProgress: (used, steps) => { net.used = used; net.steps = steps; draw(); } });
+        }
+      }
+    } catch (e) { if (!e.kind) console.error(e); stop(e.kind === 'missing' ? `There is no MCSR Ranked player called “${aim}”.` : e.kind ? e.message : 'Something went wrong on this page. Try again.'); }
+    draw();
+  }
+
   // ---------- matches ----------
   const logInfo = ({ match: m, seed, bastion }, rank) => ({ rank: rank ?? ownRank() ?? 0, seed, bastion, end: m.result.time });
   function matches() {
@@ -614,17 +655,20 @@
     draw(); GuidePages.reveal(topic);
   }
 
-  const PAGES = { overview, splits, seeds: typePage('seed'), bastions: typePage('bastion'), progress, goals, versus, matches, guides };
+  const PAGES = { overview, splits, seeds: typePage('seed'), bastions: typePage('bastion'), progress, goals, versus, network, matches, guides };
 
   // ---------- start ----------
   document.documentElement.style.setProperty('--wall', `url(${Art.wall})`);
+  Art.chain.forEach((art, i) => document.documentElement.style.setProperty(i ? '--chain-down' : '--chain', `url(${art})`));
   document.getElementById('sample-note').textContent = SAMPLE.built ? `Rank times last updated ${SAMPLE.built}.` : '';
   document.getElementById('top-search').addEventListener('submit', onSearch);
   document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); main.focus(); });
-  // Back to the top for another page or player, but not when moving between tabs or guide topics.
-  const place = () => { const [, page, name] = location.hash.split('/'); return page === 'player' ? name : page; };
+  // Back to the top for another page or player, but not when moving between guide topics or picking another opponent.
+  const place = () => location.hash.split('/').slice(1, 4).join('/').replace(/^guides.*/, 'guides');
   let lastPlace = place();
   addEventListener('hashchange', () => { UI.hideTip(); const now = place(); if (now !== lastPlace) scrollTo(0, 0); lastPlace = now; route(); });
+  // Choosing the card you already chose in the menu goes back to it.
+  document.getElementById('menu').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.hash === location.hash && state && state.ready) { if (state.jump) jump(); else scrollTo(0, 0); } });
   setInterval(showBudget, 30e3);
   route();
   Account.start({ draw: () => drawAccount(), book: (uuid) => { if (state && state.ready && state.user.uuid === uuid) { state.book = null; award(); if (/^#\/player\//.test(location.hash)) render(); } } });

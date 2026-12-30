@@ -26,7 +26,9 @@ To run it on a local address instead, use `powershell -ExecutionPolicy Bypass -F
 | `functions/api/[[path]].js` | The server part: sign-in, verified marks, saved goals and player skins. The only code that runs on a server (`tools/serve.ps1` has its own copy of the skin part for testing) |
 | `js/api.js` | MCSR Ranked API calls, the saved searches and matches, and the request limit |
 | `js/ui.js` | Shared page parts: formatting, tooltip, charts |
-| `js/skin.js` | Players' heads in 3D, built from their skins |
+| `js/skin.js` | Players' heads in 3D, built from their skins, and the flat face in the header |
+| `js/menu.js` | The header that stays on screen, with the player and the menus. Add new pages to its list |
+| `js/network.js` | The player network: finds how two players are linked, and draws the chain |
 | `js/art.js` | Pixel art icons, drawn in code |
 | `js/app.js` | Pages |
 | `images/` | Seed and bastion pictures. The shipwreck, ruined portal and buried treasure are our own renders. The rest are listed under Licence |
@@ -82,6 +84,7 @@ The MCSR Ranked API allows 500 requests per 10 minutes for each IP address. Visi
 - Finished matches never change, so each one is saved in the browser and only downloaded once.
 - The full log of a match is saved with it. Matches saved before this was added take one request when they are opened.
 - Player searches are saved for 10 minutes, season history for a day. The Refresh button and reloading the page skip both. The API also tells browsers to reuse answers for 4 hours, so requests are sent with `cache: 'no-cache'`.
+- The player network searches from both players at once and stops after 60 requests. The match lists it reads are kept until the page is closed.
 - The site counts its own requests and stops at 470, then shows what it has.
 
 If a shared server is ever added in front of the API, all visitors would share that server's one limit. It would need its own saved copy of matches, and probably an API key with a higher limit.

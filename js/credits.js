@@ -5,6 +5,7 @@
   const CREDITS = [
     ['Data and ranks', 'find_bastion', [
       ['MCSR Ranked', 'All match data comes from its public API. The rank logos are its own.', 'https://mcsrranked.com/'],
+      ['mcsrdash.com', 'The idea for the player network. Ours searches in its own way.', 'https://mcsrdash.com/'],
       ['MCSR Ranked Wiki', 'The seed filters, the rules and what Ranked changes about luck.', 'https://wiki.mcsrranked.com/'],
     ]],
     ['Guides', 'stronghold', [

@@ -97,6 +97,17 @@
   const seasons = (name, force) => cached(`${SEASONS}${name.toLowerCase()}`, SEASONS_FRESH, force, async () => ({ results: (await get(`/users/${encodeURIComponent(name)}/seasons`)).seasonResults || {} }));
   const versus = (a, b, force) => cached(`${VERSUS}${a}:${b}`, PLAYER_FRESH, force, async () => ({ results: (await get(`/users/${a}/versus/${b}`)).results }));
 
+  // Up to 100 matches of a season with who played, for the player network. One request, kept until the page is closed.
+  const met = new Map();
+  async function opponents(uuid, season, { before, oldest } = {}) {
+    const key = [uuid, season, before || '', oldest ? 'oldest' : ''].join();
+    if (!met.has(key)) met.set(key, (await get(`/users/${uuid}/matches?count=100&type=2&excludedecay=true&season=${season}${before ? `&before=${before}` : ''}${oldest ? '&sort=oldest' : ''}`)).map(slim));
+    return met.get(key);
+  }
+  const forgetOpponents = () => met.clear();
+  // Names of the best three players right now.
+  const leaders = async () => (await cached('leaders1', PLAYER_FRESH * 6, false, async () => ({ names: (await get('/leaderboard')).users.slice(0, 3).map((u) => u.nickname) }))).names;
+
   // One match with every small step: { uuid: log }. Matches read since this was added are saved with their log, older ones take 1 request.
   const saveLog = (full) => { const log = {}; for (const p of full.players) log[p.uuid] = Splits.fullLog(full, p.uuid); write(LOG + full.id, log); return log; };
   const savedLog = (id) => read(LOG + id);
@@ -131,5 +142,5 @@
     return { found, problem };
   }
 
-  window.Api = { player, seasons, versus, details, log, savedLog, savedMatches, remaining, waitFor, minutes, read, write, LIMIT };
+  window.Api = { player, seasons, versus, opponents, forgetOpponents, leaders, details, log, savedLog, savedMatches, remaining, waitFor, minutes, read, write, LIMIT };
 })();

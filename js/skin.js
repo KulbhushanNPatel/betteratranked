@@ -21,6 +21,15 @@
     image.src = src;
     return box;
   }
+  // Just the face, flat and still, for the header.
+  function face(uuid, size = 32) {
+    if (missing.has(uuid)) return null;
+    const box = h('span', { class: 'mc-face', 'aria-hidden': 'true', style: { '--size': size + 'px' } }, h('span', {}), h('span', {})), src = new URL(`api/skin/${uuid}`, document.baseURI).href, image = new Image();
+    image.onload = () => { box.style.setProperty('--skin', `url("${src}")`); box.classList.add('ready'); };
+    image.onerror = () => { missing.add(uuid); box.remove(); };
+    image.src = src;
+    return box;
+  }
   // Heads turn a little towards the mouse, like the character in the game's inventory.
   if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
     let wait = false;
@@ -29,5 +38,5 @@
       requestAnimationFrame(() => { wait = false; for (const box of document.querySelectorAll('.mc-head.ready')) { const b = box.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue; const dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2; box.style.setProperty('--yaw', `${(Math.atan(dx / 260) * 38).toFixed(1)}deg`); box.style.setProperty('--pitch', `${(Math.atan(-dy / 260) * 24).toFixed(1)}deg`); } });
     }, { passive: true });
   }
-  window.Skin = { head };
+  window.Skin = { head, face };
 })();
