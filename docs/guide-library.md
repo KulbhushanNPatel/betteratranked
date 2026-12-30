@@ -431,6 +431,7 @@ From the MCSR Ranked Discord, 31 December 2026. The kelp and TNT parts are also 
 - The off hand is only for sorting the hotbar.
 - Stay high for bastions, but not too high: most routes start from the ramparts, and only Treasure is easy to recognise from far away.
 - Choose the route by the ramparts, and by the fortress if you already know where it is.
+- Blind: know where the terrain is open, know the way back to it when buried, and use leftover gold for pickaxes when fully buried.
 - Emerald players can go for zero cycles too, but should get off early when one is failing.
 - Glowdar for Treasure bastions, pearl hangs, and stray blazes at render distance 5.
 
