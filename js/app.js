@@ -139,11 +139,22 @@
     document.title = `${name} | ${NAME}`;
     showLoading(0, 1, 'Looking up player');
     try {
-      const [data, past] = await Promise.all([Api.player(name, season, force), Api.seasons(name, force)]);
+      let [data, past] = await Promise.all([Api.player(name, season, force), Api.seasons(name, force)]), resting = false;
       if (stale()) return;
-      const { user, list, t, problem } = data, seasons = Object.keys(past.results).map(Number).sort((a, b) => b - a);
+      const newest = data.list[0] && data.list[0].season, listed = () => Object.keys(past.results).map(Number).sort((a, b) => b - a);
+      // The saved list of seasons can be a day old, so a new season may be missing from it.
+      if (newest && !past.results[newest]) past = await Api.seasons(name, true).catch(() => past);
+      let seasons = [...new Set([newest, ...listed()])].filter(Boolean).sort((a, b) => b - a);
+      // Nothing played in the current season yet: show the last season with matches instead of an empty page.
+      if (!season && !newest) for (const s of seasons.slice(0, 3)) {
+        const older = await Api.player(name, s, force);
+        if (stale()) return;
+        if (older.list.length) { data = older; season = s; resting = true; seasons = seasons.filter((x) => x <= s); break; }
+      }
+      if (stale()) return;
+      const { user, list, t, problem } = data;
       remember(user.nickname);
-      Object.assign(state, { user, list, t, seasons, past: past.results, season: season || (list[0] && list[0].season) || seasons[0], depth: Api.read(depthKey(name)) || 50, details: new Map(), notice: problem });
+      Object.assign(state, { user, list, t, seasons, resting, past: past.results, season: season || newest || seasons[0], depth: Api.read(depthKey(name)) || 50, details: new Map(), notice: problem });
       document.title = `${user.nickname} | ${NAME}`; drawHeader();
       Account.verified(user.uuid).then((yes) => { if (yes && state && state.user && state.user.uuid === user.uuid && !state.verified) { state.verified = true; if (state.ready && /^#\/player\//.test(location.hash)) render(); } });
       await loadDetails(stale, force);
@@ -176,8 +187,8 @@
     state.rival = null; state.rivalError = null;
     showLoading(0, 1, 'Looking up player');
     try {
-      const data = await Api.player(name, undefined, force);
-      const [{ found }, record] = await Promise.all([Api.details(data.list.slice(0, 50), (d, t) => { if (!stale()) showLoading(d, t, `Reading match ${d} of ${t}`); }, stale), Api.versus(state.user.uuid, data.user.uuid, force)]);
+      const data = await Api.player(name, state.season, force);
+      const [{ found }, record] = await Promise.all([Api.details(data.list.slice(0, 50), (d, t) => { if (!stale()) showLoading(d, t, `Reading match ${d} of ${t}`); }, stale), Api.versus(state.user.uuid, data.user.uuid, state.season, force)]);
       if (stale()) return;
       state.rival = { ...data, details: found, record: record.results };
     } catch (e) {
@@ -199,10 +210,12 @@
   const record = (list, id) => { const wins = list.filter((m) => m.result.uuid === id).length, losses = list.filter((m) => m.result.uuid != null && m.result.uuid !== id).length; return { wins, losses, played: list.length, rate: wins + losses ? wins / (wins + losses) : null }; };
   // Times for one split, oldest first, for trends.
   const history = (rows, stage) => [...rows].reverse().flatMap((r) => r.runs.map((x) => x.splits[stage]).filter((t) => t != null));
-  const ownRank = () => Splits.rankIndex(state.user.eloRate);
+  // The Elo to compare with. It's reset each season, so until placements are done the last one they had counts.
+  const rating = () => state.user.eloRate ?? state.seasons.map((s) => ((state.past[s] || {}).last || {}).eloRate).find((e) => e != null) ?? null;
+  const ownRank = () => Splits.rankIndex(rating());
   // What the Splits page compares with: one division (its place in the rank's steps), or the whole rank when division is ALL.
   const ALL = -1;
-  const usualDivision = (rank) => (rank === ownRank() ? RANKS[rank].steps.filter((s) => state.user.eloRate >= s).length - 1 : 0);
+  const usualDivision = (rank) => (rank === ownRank() ? RANKS[rank].steps.filter((s) => rating() >= s).length - 1 : 0);
   function target() {
     const rank = filters.rank ?? Math.min((ownRank() ?? 0) + 1, RANKS.length - 1), division = filters.division ?? usualDivision(rank);
     const name = division === ALL ? RANKS[rank].name : Splits.rankLabel(RANKS[rank].steps[division]);
@@ -229,10 +242,16 @@
     const { tab, user } = state, held = document.activeElement && document.activeElement.name;
     document.title = `${user.nickname} | ${NAME}`; main.replaceChildren(playerHead(user),
       STATS.some(([id]) => id === tab) ? h('nav', { class: 'subtabs', 'aria-label': 'Stats' }, STATS.map(([id, label]) => h('a', { href: link(state.name, id), 'aria-current': id === tab ? 'page' : null }, label))) : '',
-      state.notice ? h('p', { class: 'glass warn', role: 'status' }, state.notice) : '',
+      state.notice ? h('p', { class: 'glass warn', role: 'status' }, state.notice) : '', seasonNote(),
       ...PAGES[tab]().flat(Infinity).filter(Boolean));
     if (held) { const again = main.querySelector(`[name="${held}"]`); if (again) again.focus(); }
     showBudget();
+  }
+  // Says so when the page isn't about the current season. Improve has no season menu, so it also gets a way back.
+  function seasonNote() {
+    if (state.resting) return h('p', { class: 'glass warn', role: 'status' }, `You haven’t played a ranked match this season yet, so this is season ${state.season}.`);
+    if (isNow() || state.tab !== 'overview') return '';
+    return h('p', { class: 'glass warn' }, `You’re looking at season ${state.season}. `, h('button', { type: 'button', class: 'plain', onclick: () => load(state.name, state.tab) }, `Back to season ${state.seasons[0]}`));
   }
   function playerHead(user) {
     const elo = user.eloRate, steps = RANKS.flatMap((r) => r.steps);
@@ -276,7 +295,7 @@
   // The player's times for one split against others of the same division: how they compare, in which seed or bastion types they lose time,
   // and whether a part of their runs takes far longer than the rest.
   function closer(s) {
-    const key = s === 0 ? 'seed' : s === 2 ? 'bastion' : null, label = Splits.rankLabel(state.user.eloRate), rank = ownRank() ?? 0, near = sample.filter((r) => r.division === label), rows = rowsOf(state);
+    const key = s === 0 ? 'seed' : s === 2 ? 'bastion' : null, label = Splits.rankLabel(rating()), rank = ownRank() ?? 0, near = sample.filter((r) => r.division === label), rows = rowsOf(state);
     const times = (list) => list.flatMap((r) => r.runs.map((x) => x.splits[s])).filter((t) => t != null).sort((a, b) => a - b), mid = (l) => Splits.quantile(l, 0.5);
     const pick = (test) => { const l = times(near.filter(test)); return l.length >= 12 ? l : times(sample.filter((r) => r.rank === rank && test(r))); };
     const mine = times(rows), peers = pick(() => true), all = key ? (s === 0 ? SEEDS : BASTIONS) : [];
@@ -314,7 +333,7 @@
       facts.push(`${name} costs you the most: ${time(near.worst.mine)}, while other ${near.label} players take ${time(near.worst.peers)}.${better.length ? ` You’re faster than them in ${better.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''}`);
       if (faster) {
         heading = s === 0 ? `Save time on ${name} seeds` : `Save time in ${name} bastions`;
-        const route = s === 2 && Library.ROUTES[type].routes.find((x) => x[0] === levelOf(state.user));
+        const route = s === 2 && Library.ROUTES[type].routes.find((x) => x[0] === levelOf({ ...state.user, eloRate: rating() }));
         const tip = s === 2 && Guides.BASTIONS[type].tip;
         if (s === 0) steps = Guides.SEEDS[type].steps; else if (route) steps = [`${close ? 'If you don’t use it yet' : 'A route to learn'}: ${route[1]}. ${route[2]}`, ...(close ? steps.slice(0, 2) : steps.slice(1))];
         if (tip) steps = [tip]; // Treasure has one route, so there is nothing to pick
@@ -339,8 +358,9 @@
   function oneThing() {
     const c = coach(), more = Math.min(100, state.list.length) > state.details.size;
     const deeper = more && h('button', { class: 'btn', onclick: () => setDepth(100) }, 'Read 100 matches');
-    const plain = (heading, text) => h('section', { class: 'glass thing plain-thing' }, h('div', { class: 'thing-head' }, h('p', { class: 'eyebrow' }, ORDINALS[0]), h('h2', {}, heading), h('p', {}, text), deeper));
-    if (c.few) return plain('Not enough matches yet', 'This needs at least 8 ranked matches from the season.');
+    const plain = (heading, text) => h('section', { class: 'glass thing plain-thing' }, h('div', { class: 'thing-head' }, h('p', { class: 'eyebrow' }, ORDINALS[0]), h('h2', {}, heading), h('p', {}, text), before, deeper));
+    const last = c.few && state.seasons.find((s) => s < state.season), before = last && h('button', { type: 'button', class: 'btn go', onclick: () => load(state.name, state.tab, { season: last }) }, `See season ${last}`);
+    if (c.few) return plain('Not enough matches yet', `This needs at least 8 ranked matches from season ${state.season}.`);
     const top = c.ideas[0], rankName = RANKS[c.target].name;
     if (!top || top.gain < 0.005) return plain('No single split is holding you back', `Every split is already about as quick and safe as ${rankName}. Open Stats to look for smaller gains.`);
 
@@ -586,7 +606,7 @@
     return [filterBar(), h('section', { class: 'glass' }, h('h2', {}, 'Elo over your last 100 matches'), eloChart()),
       h('section', { class: 'glass' }, h('div', { class: 'row-head' }, h('h2', {}, 'Split over time'), picker), smooth.length > 1 ? [h('p', { class: 'muted' }, 'Median of every 5 runs. Lower is faster.'), lineChart(smooth.map((t, i) => ({ value: t, note: `${time(t)}, runs ${i + 1} to ${i + 5}` })), { summary: `${STAGES[chartStage].name} went from ${time(smooth[0])} to ${time(smooth[smooth.length - 1])}.`, format: time, from: 'Oldest', to: 'Newest', pad: 5000 }), h('p', {}, trendNote(values))] : h('p', {}, 'This split needs at least 6 runs. Pick another or read more matches.')),
       h('section', { class: 'glass' }, h('h2', {}, `Season ${state.season}`), h('dl', { class: 'mini-facts wide' }, facts.map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(x)))))),
-      h('section', { class: 'glass' }, h('h2', {}, 'Season history'), h('table', { class: 'grid' }, head(['Season', 'Last Elo', 'Highest', 'Lowest']), h('tbody', {}, state.seasons.map((n) => { const r = state.past[n]; return h('tr', {}, h('th', { scope: 'row' }, `Season ${n}`), h('td', { class: 'num' }, logo(r.last.eloRate), r.last.eloRate == null ? 'Unranked' : `${r.last.eloRate} (${Splits.rankLabel(r.last.eloRate)})`), h('td', { class: 'num' }, r.highest ?? '–'), h('td', { class: 'num' }, r.lowest ?? '–')); }))))];
+      h('section', { class: 'glass' }, h('h2', {}, 'Season history'), h('table', { class: 'grid' }, head(['Season', 'Last Elo', 'Highest', 'Lowest']), h('tbody', {}, state.seasons.filter((n) => state.past[n]).map((n) => { const r = state.past[n]; return h('tr', {}, h('th', { scope: 'row' }, `Season ${n}`), h('td', { class: 'num' }, logo(r.last.eloRate), r.last.eloRate == null ? 'Unranked' : `${r.last.eloRate} (${Splits.rankLabel(r.last.eloRate)})`), h('td', { class: 'num' }, r.highest ?? '–'), h('td', { class: 'num' }, r.lowest ?? '–')); }))))];
   }
 
   // ---------- versus ----------
@@ -602,9 +622,9 @@
     const wins = (r.record && r.record.ranked) || {}, mineW = wins[me.uuid] || 0, theirW = wins[r.user.uuid] || 0, faster = STAGES.filter((_, i) => a[i].median != null && b[i].median != null && a[i].median < b[i].median).length, both = STAGES.filter((_, i) => a[i].median != null && b[i].median != null).length;
     const avg = (u) => (v(u, 'completions') ? v(u, 'completionTime') / v(u, 'completions') : null), rate = (u) => (v(u, 'wins') + v(u, 'loses') ? v(u, 'wins') / (v(u, 'wins') + v(u, 'loses')) : null);
     const g = [grade().all, gradeOf(r).all], stats = [['Grade at their Elo', ...g.map((x) => (x ? badge(x.letter) : 'Too few matches'))], ['Elo', ...[me, r.user].map((u) => [logo(u.eloRate), u.eloRate == null ? 'Unranked' : `${u.eloRate} (${Splits.rankLabel(u.eloRate)})`])], ['Win rate', percent(rate(me)), percent(rate(r.user))], ['Average finish', time(avg(me)), time(avg(r.user))], ['Best time', time(v(me, 'bestTime') || null), time(v(r.user, 'bestTime') || null)], ['Finished runs', v(me, 'completions'), v(r.user, 'completions')]];
-    return [form, h('section', { class: 'glass' }, h('h2', {}, h('span', { class: 'name' }, me.nickname), ` is faster in ${faster} of ${plural(both, 'split')}`), h('p', {}, mineW + theirW ? `Head to head this season: ${mineW} to ${theirW}.` : 'They haven’t played a decided ranked match against each other this season.'),
+    return [form, h('section', { class: 'glass' }, h('h2', {}, h('span', { class: 'name' }, me.nickname), ` is faster in ${faster} of ${plural(both, 'split')}`), h('p', {}, mineW + theirW ? `Head to head in season ${state.season}: ${mineW} to ${theirW}.` : `They haven’t played a decided ranked match against each other in season ${state.season}.`),
       h('table', { class: 'grid' }, head(['Split', who(me), who(r.user), 'Gap']), h('tbody', {}, STAGES.map((s, i) => { const gap = a[i].median != null && b[i].median != null ? (Math.round(a[i].median / 1000) - Math.round(b[i].median / 1000)) * 1000 : null; return h('tr', {}, h('th', { scope: 'row' }, h('span', { class: 'with-icon' }, icon(Art.stages[i], 'slot small'), s.name)), h('td', { class: 'num' }, time(a[i].median)), h('td', { class: 'num' }, time(b[i].median)), h('td', { class: 'num' }, gap == null ? '–' : h('span', { class: gap >= 500 ? 'bad' : 'good' }, signed(gap)))); })))),
-      h('section', { class: 'glass' }, h('h2', {}, 'This season'), h('table', { class: 'grid' }, head(['', who(me), who(r.user)]), h('tbody', {}, stats.map(([k, x, y]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', { class: 'num' }, x), h('td', { class: 'num' }, y)))))),
+      h('section', { class: 'glass' }, h('h2', {}, `Season ${state.season}`), h('table', { class: 'grid' }, head(['', who(me), who(r.user)]), h('tbody', {}, stats.map(([k, x, y]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', { class: 'num' }, x), h('td', { class: 'num' }, y)))))),
       h('p', { class: 'on-scene small' }, `Median splits from ${state.details.size} and ${r.details.size} matches.`)];
   }
 

@@ -97,7 +97,7 @@
   // What is saved about a player looked up before, however old, for the list under the search bar.
   const known = (name) => { const saved = read(`${PLAYER}${name.toLowerCase()}:`); return saved && saved.user ? { uuid: saved.user.uuid, elo: saved.user.eloRate } : {}; };
   const seasons = (name, force) => cached(`${SEASONS}${name.toLowerCase()}`, SEASONS_FRESH, force, async () => ({ results: (await get(`/users/${encodeURIComponent(name)}/seasons`)).seasonResults || {} }));
-  const versus = (a, b, force) => cached(`${VERSUS}${a}:${b}`, PLAYER_FRESH, force, async () => ({ results: (await get(`/users/${a}/versus/${b}`)).results }));
+  const versus = (a, b, season, force) => cached(`${VERSUS}${a}:${b}:${season || ''}`, PLAYER_FRESH, force, async () => ({ results: (await get(`/users/${a}/versus/${b}${season ? `?season=${season}` : ''}`)).results }));
 
   // Up to 100 matches of a season with who played, for the player network. One request, kept until the page is closed.
   const met = new Map();
